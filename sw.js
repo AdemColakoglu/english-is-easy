@@ -1,4 +1,4 @@
-const CACHE_NAME = 'english-is-easy-pwa-v5';
+const CACHE_NAME = 'english-is-easy-pwa-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const ASSETS = [
   './icon.svg',
   './apple-touch-icon.png',
   './icon-512.png',
+  './emma-avatar.jpg',
   './manifest.json',
   './sounds/delete.wav',
   './sounds/error.wav',

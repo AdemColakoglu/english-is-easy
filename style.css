@@ -8532,3 +8532,98 @@ body.keyboard-open #chatbotView .chat-messages-scroll-area {
     padding-top: env(safe-area-inset-top, 0px);
   }
 }
+
+/* Emma Gerçekçi Profil Fotoğrafı Stilleri */
+.chat-avatar-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 50%;
+  border: 2px solid #f59e0b;
+  display: block;
+}
+
+.chat-msg-avatar-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 50%;
+  border: none;
+  display: block;
+}
+
+.emma-nav-photo,
+.emma-showcase-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 11px;
+  display: block;
+}
+
+/* Sağ Üst 3 Çizgi Çekmecesi: Pratik & Çeviri Ayarları Kartı */
+.csd-practice-card {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1.5px solid rgba(245, 158, 11, 0.32);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.csd-practice-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.csd-practice-row.hidden {
+  display: none !important;
+}
+
+.csd-practice-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fde68a;
+  letter-spacing: 0.01em;
+}
+
+.csd-practice-select {
+  width: 100%;
+  background: #0b1120;
+  color: #f8fafc;
+  border: 1.5px solid rgba(245, 158, 11, 0.45);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  outline: none;
+  cursor: pointer;
+}
+
+.csd-practice-select:focus {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25);
+}
+
+/* Mobilde Çeviri Pratiği Üst Barını Sadeleştir: Konuşma Dili ve Çeviri Yönü Sağ Üst ☰ Menüsünde */
+@media (max-width: 768px) {
+  #chatbotView.mode-translate .chat-header-right .chat-level-selector-wrap {
+    display: none !important;
+  }
+  #chatbotView.mode-translate .chat-header-right {
+    justify-content: flex-end !important;
+  }
+}
+
+body.mobile-ui #chatbotView.mode-translate .chat-header-right .chat-level-selector-wrap {
+  display: none !important;
+}
+
+body.mobile-ui #chatbotView.mode-translate .chat-header-right {
+  justify-content: flex-end !important;
+}

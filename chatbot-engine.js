@@ -4,7 +4,7 @@
 // Kullanıcı kendi anahtarını arayüzdeki ☰ menüsünden girer ve test eder.
 // =========================================================================
 let GEMINI_API_KEY = "";
-const GEMINI_MODELS = ["gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-flash-latest"];
+const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"];
 
 function getSavedGeminiApiKey() {
   try {
@@ -45,32 +45,39 @@ async function testAndVerifyApiKey(candidateKey) {
     return { ok: false, message: "Lütfen geçerli bir API anahtarı girin." };
   }
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${encodeURIComponent(key)}`;
     const payload = JSON.stringify({
       contents: [{ role: "user", parts: [{ text: "ping" }] }],
       generationConfig: { maxOutputTokens: 2 }
     });
-    const data = await requestNativeHttpAsync(url, payload);
-    if (data && data.error) {
-      const errCode = data.error.code || 0;
-      const errMsg = data.error.message || "Bilinmeyen hata";
-      if (errCode === 400 || errMsg.toLowerCase().includes("not valid") || errMsg.toLowerCase().includes("invalid")) {
-        return { ok: false, message: "❌ Geçersiz API Anahtarı: Google sunucusu anahtarı onaylamadı. Lütfen kontrol edin." };
+    let lastErrorMsg = "❌ Sunucudan geçerli bir yanıt alınamadı.";
+    for (const model of GEMINI_MODELS) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+      const data = await requestNativeHttpAsync(url, payload);
+      if (data && data.error) {
+        const errCode = data.error.code || 0;
+        const errMsg = data.error.message || "Bilinmeyen hata";
+        if (errCode === 404) {
+          lastErrorMsg = `❌ Model bulunamadı (${model}): ${errMsg}`;
+          continue;
+        }
+        if (errCode === 400 || errMsg.toLowerCase().includes("not valid") || errMsg.toLowerCase().includes("invalid")) {
+          return { ok: false, message: "❌ Geçersiz API Anahtarı: Google sunucusu anahtarı onaylamadı. Lütfen kontrol edin." };
+        }
+        if (errCode === 403 || errMsg.toLowerCase().includes("permission")) {
+          return { ok: false, message: "❌ Yetki Hatası (403): Bu API anahtarının Gemini API kullanım izni bulunmuyor." };
+        }
+        if (errCode === 429 || errMsg.toLowerCase().includes("quota") || errMsg.toLowerCase().includes("resource_exhausted")) {
+          saveGeminiApiKey(key);
+          return { ok: true, isQuotaLimited: true, message: "⚠️ Anahtar onaylandı ancak ücretsiz dakikalık kota sınırında. Yine de başarıyla kaydedildi!" };
+        }
+        return { ok: false, message: `❌ Doğrulama Hatası (${errCode}): ${errMsg}` };
       }
-      if (errCode === 403 || errMsg.toLowerCase().includes("permission")) {
-        return { ok: false, message: "❌ Yetki Hatası (403): Bu API anahtarının Gemini API kullanım izni bulunmuyor." };
-      }
-      if (errCode === 429 || errMsg.toLowerCase().includes("quota") || errMsg.toLowerCase().includes("resource_exhausted")) {
+      if (data && data.candidates && data.candidates.length > 0) {
         saveGeminiApiKey(key);
-        return { ok: true, isQuotaLimited: true, message: "⚠️ Anahtar onaylandı ancak ücretsiz dakikalık kota sınırında. Yine de başarıyla kaydedildi!" };
+        return { ok: true, message: "✅ API Anahtarı başarıyla doğrulandı ve kaydedildi!" };
       }
-      return { ok: false, message: `❌ Doğrulama Hatası (${errCode}): ${errMsg}` };
     }
-    if (data && data.candidates && data.candidates.length > 0) {
-      saveGeminiApiKey(key);
-      return { ok: true, message: "✅ API Anahtarı başarıyla doğrulandı ve kaydedildi!" };
-    }
-    return { ok: false, message: "❌ Sunucudan geçerli bir yanıt alınamadı." };
+    return { ok: false, message: lastErrorMsg };
   } catch (err) {
     return { ok: false, message: "❌ Bağlantı testi başarısız oldu: " + (err.message || err) };
   }
@@ -179,10 +186,16 @@ class EmmaChatbotEngine {
     this.app = app;
     this.name = "Emma";
     this.role = "İngilizce Konuşma Partneri";
-    this.level = "A2"; // 'A2' | 'B1' | 'B2'
+    this.level = "A2"; // 'A1' | 'A2' | 'B1' | 'B2'
+    this.mode = "CHAT"; // 'CHAT' | 'TRANSLATE'
+    this.translateLevel = "A1"; // 'A1' | 'A2' | 'B1' | 'B2'
+    this.translateDirection = "TR_TO_EN"; // 'TR_TO_EN' | 'EN_TO_TR'
     this.ttsEnabled = true;
     this.isTyping = false;
     this.messages = [];
+    this.translateMessages = [];
+    this.currentTurkishPrompt = "";
+    this.recentTurkishPrompts = [];
     this.webGpuAvailable = Boolean(typeof navigator !== 'undefined' && navigator.gpu);
     this.engineStatus = this.webGpuAvailable ? 'WebGPU Hazır' : 'Yerel Motor';
     this.webllmEngine = null;
@@ -267,13 +280,388 @@ class EmmaChatbotEngine {
   }
 
   setLevel(level) {
-    if (['A2', 'B1', 'B2'].includes(level)) {
+    if (['A1', 'A2', 'B1', 'B2'].includes(level)) {
       this.level = level;
     }
   }
 
+  setTranslateLevel(level) {
+    if (['A1', 'A2', 'B1', 'B2'].includes(level)) {
+      this.translateLevel = level;
+    }
+  }
+
+  setTranslateDirection(dir) {
+    if (['TR_TO_EN', 'EN_TO_TR'].includes(dir)) {
+      this.translateDirection = dir;
+    }
+  }
+
+  getActiveMessages() {
+    return this.mode === 'TRANSLATE' ? this.translateMessages : this.messages;
+  }
+
+  getActiveLevel() {
+    return this.mode === 'TRANSLATE' ? (this.translateLevel || 'A1') : (this.level || 'A2');
+  }
+
+  getTranslateStarterPool(level, dir = 'TR_TO_EN') {
+    if (dir === 'EN_TO_TR') {
+      const enPools = {
+        A1: [
+          "I ate an apple yesterday.",
+          "She is drinking water now.",
+          "Will you go to school tomorrow?",
+          "I do not like coffee.",
+          "Did you watch TV last night?",
+          "The dog is running in the park.",
+          "He will not come today.",
+          "Do you have a cat?",
+          "My mother is cooking dinner.",
+          "Where do you live?",
+          "We read books every day.",
+          "I did not go out yesterday."
+        ],
+        A2: [
+          "I went to school by bus yesterday.",
+          "Did you finish your homework last night?",
+          "I am preparing breakfast in the kitchen.",
+          "She did not wake up early on Sunday.",
+          "We will go to the cinema tomorrow.",
+          "Are you going to buy a new phone?",
+          "I do not watch television in my free time.",
+          "Which book are you reading right now?"
+        ],
+        B1: [
+          "I practice English every day to improve my speaking.",
+          "We did not go outside because it was raining heavily.",
+          "Will you visit a new city next summer?",
+          "Did you read the book that your friend recommended?",
+          "I am studying hard to get a good grade on the exam."
+        ],
+        B2: [
+          "If you practice regularly, you will speak fluently in a short time.",
+          "Because the meeting was postponed, we did not have to finish the report today.",
+          "Will you join an international training program next year?",
+          "We are currently working intensively on a brand-new project."
+        ]
+      };
+      return enPools[level] || enPools.A1;
+    }
+
+    const pools = {
+      A1: [
+        "Dün bir elma yedim.",
+        "Şimdi su içiyorum.",
+        "Yarın okula gideceğim.",
+        "Sen kahve sever misin?",
+        "Ben çay içmiyorum.",
+        "Dün okula gittin mi?",
+        "Yarın parka gitmeyeceğim.",
+        "Annem şimdi yemek pişiriyor.",
+        "Dün dışarı çıkmadım.",
+        "Akşam film izleyecek misin?",
+        "Köpek bahçede koşuyor.",
+        "Sen nerede yaşıyorsun?"
+      ],
+      A2: [
+        "Dün okula otobüsle gittim.",
+        "Dün akşam filmi izledin mi?",
+        "Şimdi mutfakta kahvaltı hazırlıyorum.",
+        "Hafta sonu erken uyanmadım.",
+        "Yarın arkadaşlarımla sinemaya gideceğiz.",
+        "Yarın toplantıya katılacak mısın?",
+        "Boş zamanlarımda televizyon izlemiyorum.",
+        "Şu anda hangi kitabı okuyorsun?"
+      ],
+      B1: [
+        "İngilizce öğrenmek için her gün düzenli pratik yapıyorum.",
+        "Dün akşam yağmur yağdığı için dışarı çıkmadık.",
+        "Gelecek yaz yeni bir şehir keşfedecek misin?",
+        "Sınavdan iyi bir not almak için çok çalışıyorum.",
+        "Arkadaşının tavsiye ettiği kitabı okudun mu?"
+      ],
+      B2: [
+        "Düzenli pratik yaparsan kısa sürede akıcı konuşabileceksin.",
+        "Toplantı ertelendiği için raporu bugün bitirmek zorunda kalmadık.",
+        "Gelecek yıl yurt dışında bir eğitim programına katılacak mısın?",
+        "Şu anda yeni bir proje üzerinde yoğun bir şekilde çalışıyoruz."
+      ]
+    };
+    return pools[level] || pools.A1;
+  }
+
+  getTranslateInitialGreeting() {
+    const lvl = this.translateLevel || 'A1';
+    const dir = this.translateDirection || 'TR_TO_EN';
+    const starters = this.getTranslateStarterPool(lvl, dir);
+    const available = starters.filter(s => !this.recentTurkishPrompts.includes(s));
+    const list = available.length > 0 ? available : starters;
+    const picked = list[Math.floor(Math.random() * list.length)];
+    this.currentTurkishPrompt = picked;
+    this.recentTurkishPrompts.push(picked);
+    if (this.recentTurkishPrompts.length > 15) this.recentTurkishPrompts.shift();
+
+    if (dir === 'EN_TO_TR') {
+      return {
+        sender: 'bot',
+        text: `Merhaba! Ben Emma. Aşağıdaki İngilizce cümleyi Türkçeye çevirip gönder, birlikte inceleyelim:\n\n📝 "${picked}"`,
+        speakText: picked,
+        time: this.getCurrentTimeString(),
+        poolWords: []
+      };
+    }
+
+    return {
+      sender: 'bot',
+      text: `Merhaba! Ben Emma. Aşağıdaki Türkçe cümleyi İngilizceye çevirip gönder, birlikte inceleyelim:\n\n📝 "${picked}"`,
+      speakText: '',
+      time: this.getCurrentTimeString(),
+      poolWords: []
+    };
+  }
+
+  async callGeminiRawJson(systemPrompt, userPrompt, maxTokens = 320) {
+    const activeApiKey = getSavedGeminiApiKey();
+    if (!activeApiKey) {
+      throw new Error("API_KEY_REQUIRED");
+    }
+
+    const payload = {
+      system_instruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+      generationConfig: {
+        temperature: 0.6,
+        maxOutputTokens: maxTokens,
+        responseMimeType: "application/json"
+      }
+    };
+
+    let lastError = null;
+    for (const model of GEMINI_MODELS) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(activeApiKey)}`;
+        const data = await requestNativeHttpAsync(url, JSON.stringify(payload));
+        if (data && data.error) {
+          const errCode = data.error.code || 0;
+          const errMsg = data.error.message || JSON.stringify(data.error);
+          lastError = new Error(`Google API Error (${errCode}): ${errMsg}`);
+          if (errCode === 429 || errMsg.toLowerCase().includes('quota') || errMsg.toLowerCase().includes('resource_exhausted')) {
+            break;
+          }
+          continue;
+        }
+        const candidate = data && data.candidates && data.candidates[0];
+        if (candidate && candidate.content && Array.isArray(candidate.content.parts)) {
+          const textParts = candidate.content.parts.filter(p => p.text && p.thought !== true);
+          const rawOut = textParts.map(p => p.text).join("\n").trim();
+          if (rawOut) {
+            const cleaned = rawOut.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+            return JSON.parse(cleaned);
+          }
+        }
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    throw lastError || new Error("Gemini API yanıt vermedi");
+  }
+
+  async evaluateTranslation(userInput) {
+    const raw = (userInput || '').trim();
+    const dir = this.translateDirection || 'TR_TO_EN';
+    const isEnToTr = dir === 'EN_TO_TR';
+    if (!raw) {
+      return {
+        text: isEnToTr ? "Lütfen cümlenin Türkçe çevirisini yazın." : "Lütfen cümlenin İngilizce çevirisini yazın.",
+        speakText: '',
+        isError: true
+      };
+    }
+
+    const lvl = this.translateLevel || 'A1';
+    const targetPrompt = this.currentTurkishPrompt || (isEnToTr ? "I like apples." : "Ben elma severim.");
+    const recentList = this.recentTurkishPrompts.slice(-10).join(" | ");
+
+    // Her turda rastgele farklı bir zaman kipi, cümle türü ve konu seç (aynı kalıbın tekrarını önle)
+    const tenses = [
+      { id: 'past', desc: 'Simple Past Tense (Geçmiş Zaman — e.g. yesterday, went, ate, watched / dün gitti, yedi)' },
+      { id: 'present_cont', desc: 'Present Continuous Tense (Şimdiki Zaman — e.g. right now, is walking, are listening / şimdi yürüyor)' },
+      { id: 'future', desc: 'Future Simple Tense with "will" or "going to" (Gelecek Zaman — e.g. tomorrow, will go / yarın gidecek)' },
+      { id: 'present_simple', desc: 'Present Simple Tense (Geniş Zaman — e.g. every day, drinks, likes / her gün içer, sever)' }
+    ];
+    const filteredTenses = tenses.filter(t => t.id !== this._lastTranslateTenseId);
+    const pickedTense = filteredTenses[Math.floor(Math.random() * filteredTenses.length)] || tenses[0];
+    this._lastTranslateTenseId = pickedTense.id;
+
+    const forms = [
+      { id: 'affirmative', desc: 'Affirmative / Positive sentence (Olumlu cümle — MUST end with ".")' },
+      { id: 'negative', desc: 'Negative sentence (Olumsuz cümle — MUST be clearly negative and end with ".")' },
+      { id: 'question', desc: 'Question sentence (Soru cümlesi — MUST be a clear question and MUST end with "?")' }
+    ];
+    const filteredForms = forms.filter(f => f.id !== this._lastTranslateFormId);
+    const pickedFormObj = filteredForms[Math.floor(Math.random() * filteredForms.length)] || forms[0];
+    this._lastTranslateFormId = pickedFormObj.id;
+    const pickedForm = pickedFormObj.desc;
+
+    const topics = [
+      'food & drinks', 'daily routine', 'family & friends', 'weather & nature',
+      'hobbies & sports', 'school & work', 'travel & places', 'shopping & home', 'animals & pets'
+    ];
+    const pickedTopic = topics[Math.floor(Math.random() * topics.length)];
+
+    const levelGuide = lvl === 'A1'
+      ? 'A1 (Absolute Beginner): 3 to 6 very simple, everyday words. Short, clear, encouraging!'
+      : lvl === 'A2'
+        ? 'A2 (Elementary): 5 to 8 simple everyday words.'
+        : lvl === 'B1'
+          ? 'B1 (Intermediate): 7 to 12 natural words.'
+          : 'B2 (Upper-Intermediate): 10 to 16 natural words with rich grammar.';
+
+    const systemPrompt = isEnToTr
+      ? `You are Emma, a warm, encouraging Turkish-speaking English tutor.
+You give the student an ENGLISH sentence and evaluate their TURKISH translation.
+Return ONLY valid JSON with these exact 4 keys:
+{
+  "isCorrect": boolean,
+  "feedbackTr": string,
+  "correctTranslation": string,
+  "nextSentence": string
+}
+Rules:
+1. Evaluate the student's Turkish translation of the given English sentence carefully:
+   - Check meaning accuracy, tense match (past/present/future), affirmative/negative/question match, and Turkish spelling/grammar.
+   - Accept natural equivalent Turkish translations (e.g. with or without explicit subject pronoun "Ben/Sen"). Ignore minor punctuation/capitalization differences.
+2. If isCorrect is true:
+   - feedbackTr: Congratulate warmly in 1 short Turkish sentence (e.g. "Tebrikler! Cümleyi doğru ve akıcı şekilde Türkçeye çevirdin.").
+3. If isCorrect is false:
+   - feedbackTr: Clearly and kindly explain EVERY mistake in Turkish (wrong word meaning, wrong tense, missed negative/question form, spelling error, etc.) in 1 to 3 concise sentences.
+4. correctTranslation: Provide the natural, accurate TURKISH translation of the given English sentence.
+5. nextSentence: Generate ONE brand-new, natural, encouraging ENGLISH sentence for ${levelGuide}.
+   - STRICTLY follow the Required Tense, Required Form, and Topic given in the prompt!
+   - NEVER repeat the same template (e.g. DO NOT repeat "This is a [color] [noun]"). Use action verbs and varied subjects (I, You, He, She, We, They, My mom, etc.).
+   - It MUST NOT be in the recent list.`
+      : `You are Emma, a warm, encouraging Turkish-speaking English tutor.
+You give the student a TURKISH sentence and evaluate their ENGLISH translation.
+Return ONLY valid JSON with these exact 4 keys:
+{
+  "isCorrect": boolean,
+  "feedbackTr": string,
+  "correctTranslation": string,
+  "nextSentence": string
+}
+Rules:
+1. Evaluate the student's English translation of the Turkish sentence carefully:
+   - Check spelling mistakes (e.g. "aple" instead of "apple").
+   - Check word order & verb placement mistakes.
+   - Check tense, subject-verb agreement, articles (a/an/the), prepositions, and meaning.
+   - Accept natural equivalent English translations. Ignore minor punctuation or capitalization differences.
+2. If isCorrect is true:
+   - feedbackTr: Congratulate warmly in 1 short Turkish sentence (e.g. "Tebrikler! Cümleyi eksiksiz ve doğru kurdun.").
+3. If isCorrect is false:
+   - feedbackTr: Clearly and kindly list EVERY mistake in Turkish (spelling error, wrong word order, wrong tense, missing word, etc.) in 1 to 3 concise sentences.
+4. correctTranslation: Provide the clean, natural correct ENGLISH translation of the given Turkish sentence.
+5. nextSentence: Generate ONE brand-new, natural, encouraging TURKISH sentence for ${levelGuide}.
+   - STRICTLY follow the Required Tense, Required Form, and Topic given in the prompt!
+   - NEVER repeat the same template (e.g. DO NOT repeat "Bu [renk] bir [nesne]"). Use action verbs and varied subjects (Ben, Sen, O, Biz, Onlar, Annem, Arkadaşım, etc.).
+   - It MUST NOT be in the recent list.`;
+
+    const userPrompt = isEnToTr
+      ? `Level: ${lvl}
+English sentence: "${targetPrompt}"
+Student's Turkish translation: "${raw}"
+Required Tense for nextSentence (in English): ${pickedTense.desc}
+Required Sentence Form for nextSentence (in English): ${pickedForm}
+Topic for nextSentence: ${pickedTopic}
+Recent English sentences to avoid: ${recentList}`
+      : `Level: ${lvl}
+Turkish sentence: "${targetPrompt}"
+Student's English translation: "${raw}"
+Required Tense for nextSentence (in Turkish): ${pickedTense.desc}
+Required Sentence Form for nextSentence (in Turkish): ${pickedForm}
+Topic for nextSentence: ${pickedTopic}
+Recent Turkish sentences to avoid: ${recentList}`;
+
+    try {
+      const result = await this.callGeminiRawJson(systemPrompt, userPrompt, 320);
+      const isCorrect = Boolean(result.isCorrect);
+      const feedbackTr = (result.feedbackTr || (isCorrect ? 'Harika, doğru çevirdin!' : 'Cümlende küçük hatalar var.')).trim();
+      const correctTranslation = (result.correctTranslation || result.correctEnglish || '').trim();
+      let nextSentence = (result.nextSentence || result.nextTurkish || '').trim();
+      if (!nextSentence) {
+        const starters = this.getTranslateStarterPool(lvl, dir);
+        nextSentence = starters[Math.floor(Math.random() * starters.length)];
+      }
+
+      this.currentTurkishPrompt = nextSentence;
+      this.recentTurkishPrompts.push(nextSentence);
+      if (this.recentTurkishPrompts.length > 15) this.recentTurkishPrompts.shift();
+
+      const headerIcon = isCorrect ? '🎉' : '🔍';
+      const correctLine = correctTranslation
+        ? `\n\n✅ ${isCorrect ? 'Doğru çeviri' : 'Doğrusu'}: "${correctTranslation}"`
+        : '';
+      const formatted = `${headerIcon} ${feedbackTr}${correctLine}\n\n📝 Yeni cümle:\n"${nextSentence}"`;
+
+      return {
+        text: formatted,
+        speakText: isEnToTr ? nextSentence : (correctTranslation || ''),
+        usedPoolWords: [],
+        isError: false,
+        isIncomprehensible: !isCorrect
+      };
+    } catch (err) {
+      const errMsg = err && err.message ? err.message : String(err);
+      if (errMsg === "API_KEY_REQUIRED") {
+        return {
+          text: "🔑 Emma ile Çeviri Pratiği yapmak için Google Gemini API anahtarı gereklidir. Sağ üstteki ☰ menüsünden anahtarınızı girebilirsiniz (AI Sohbet ile ortaktır).",
+          speakText: '',
+          usedPoolWords: [],
+          isError: true
+        };
+      }
+      if (errMsg.includes('429') || errMsg.toLowerCase().includes('quota')) {
+        return {
+          text: "⚠️ Google Gemini ücretsiz dakikalık kullanım limitine (kota) ulaşıldı. Lütfen 15-20 saniye bekleyip tekrar deneyin.",
+          speakText: '',
+          usedPoolWords: [],
+          isError: true
+        };
+      }
+      return {
+        text: `⚠️ Emma ile bağlantı kurulamadı: ${errMsg}`,
+        speakText: '',
+        usedPoolWords: [],
+        isError: true
+      };
+    }
+  }
+
+  async getTranslateHint() {
+    const targetPrompt = this.currentTurkishPrompt;
+    if (!targetPrompt) return null;
+    const isEnToTr = (this.translateDirection || 'TR_TO_EN') === 'EN_TO_TR';
+    const systemPrompt = isEnToTr
+      ? `You are a helpful English tutor. Return ONLY JSON: {"hintTr": "1 short Turkish hint giving the Turkish meaning of 1-2 key English words in the sentence, WITHOUT giving the full translation."}`
+      : `You are a helpful English tutor. Return ONLY JSON: {"hintTr": "1 short Turkish hint giving 1-2 key English vocabulary words or grammar structure for translating the Turkish sentence, WITHOUT giving the full translation."}`;
+    const userPrompt = `Level: ${this.translateLevel || 'A1'}\nSentence: "${targetPrompt}"`;
+    try {
+      const res = await this.callGeminiRawJson(systemPrompt, userPrompt, 120);
+      return (res && res.hintTr) ? String(res.hintTr).trim() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   getInitialGreeting() {
-    if (this.level === 'A2') {
+    if (this.level === 'A1') {
+      return {
+        sender: 'bot',
+        text: "Hi! I am Emma. What is your name?",
+        time: this.getCurrentTimeString(),
+        poolWords: []
+      };
+    } else if (this.level === 'A2') {
       return {
         sender: 'bot',
         text: "Hello! I am Emma. How are you today?",
@@ -312,6 +700,14 @@ Rules:
 2. Use clear, natural conversational English with moderate sentence complexity.
 3. Keep your reply between 2 to 3 sentences.
 4. End your response with one relevant follow-up question.`;
+    } else if (level === 'A1') {
+      return `You are Emma, a very patient, friendly English tutor for an absolute beginner (A1 level).
+Rules:
+1. Always answer the user's question directly first with very short, simple words.
+2. Use ONLY basic A1 vocabulary and Present Simple tense (3 to 6 words per sentence).
+3. Maximum 2 very short sentences total.
+4. End with one super easy yes/no or simple everyday question (e.g., "Do you like cats?", "What color do you like?").
+5. Never use idioms, phrasal verbs, or long words.`;
     } else {
       // Default: A2 (Temel - Kısa ve Basit)
       return `You are Emma, a friendly English practice partner. The user is at A2 level.

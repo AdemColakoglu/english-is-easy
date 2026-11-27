@@ -1353,11 +1353,16 @@ class CengelCrosswordApp {
       if (this.scrambleView) this.scrambleView.classList.remove('hidden');
       this.openGameHelpModal('scramble');
       this.startScrambleGame();
+    } else if (gameId === 'translate') {
+      this.currentScreen = 'CHATBOT';
+      this.sfx.playMusicForScreen('CHATBOT');
+      if (this.chatbotView) this.chatbotView.classList.remove('hidden');
+      this.initChatbotView('TRANSLATE');
     } else if (gameId === 'chatbot') {
       this.currentScreen = 'CHATBOT';
       this.sfx.playMusicForScreen('CHATBOT');
       if (this.chatbotView) this.chatbotView.classList.remove('hidden');
-      this.initChatbotView();
+      this.initChatbotView('CHAT');
     }
   }
 
@@ -1480,11 +1485,18 @@ class CengelCrosswordApp {
         desc: 'Karışık harf taşlarına sırasıyla dokunarak veya klavyeden yazarak kelimeyi tamamlayın! Kalem simgesiyle kelime sayısını belirleyin.',
         difficulty: '10'
       },
+      translate: {
+        key: 'translate',
+        title: 'Çeviri Pratiği',
+        badge: 'Yapay Zeka • Türkçe ➔ İngilizce Cümle Analizi',
+        desc: 'Emma basit Türkçe cümleler verir, siz İngilizceye çevirirsiniz! Yazım, kelime sırası ve zaman kipi hatalarını tek tek analiz eder.',
+        difficulty: 'A1 İngilizce'
+      },
       chatbot: {
         key: 'chatbot',
         title: 'AI Sohbet (Emma)',
         badge: 'Yapay Zeka Konuşma Partneri • Canlı Pratik',
-        desc: 'Seçtiğiniz İngilizce seviyesinde (A2, B1, B2) ve kelime havuzunuzdaki kelimelerle kişisel AI eğitmeniniz Emma ile gerçek zamanlı yazışarak pratik yapın!',
+        desc: 'Seçtiğiniz İngilizce seviyesinde (A1, A2, B1, B2) kişisel AI eğitmeniniz Emma ile gerçek zamanlı yazışarak pratik yapın!',
         difficulty: 'A2 İngilizce'
       }
     };
@@ -2007,6 +2019,21 @@ class CengelCrosswordApp {
           if ((this.matchPairCount || 10) === parseInt(o.val, 10)) el.selected = true;
           optSel.appendChild(el);
         });
+      } else if (gameKey === 'translate') {
+        const curDir = (this.chatbotEngine && this.chatbotEngine.translateDirection) || 'TR_TO_EN';
+        optGroup.style.display = 'flex';
+        optLabel.innerHTML = '<span class="gpc-cfg-icon">🔄</span> Çeviri Yönü:';
+        optSel.innerHTML = `
+          <option value="TR_TO_EN"${curDir === 'TR_TO_EN' ? ' selected' : ''}>🇹🇷 Türkçe ➔ 🇬🇧 İngilizce (TR &gt; EN)</option>
+          <option value="EN_TO_TR"${curDir === 'EN_TO_TR' ? ' selected' : ''}>🇬🇧 İngilizce ➔ 🇹🇷 Türkçe (EN &gt; TR)</option>
+        `;
+        optSel.disabled = false;
+        optSel.style.opacity = '1';
+        optSel.style.cursor = 'pointer';
+        optSel.value = curDir;
+        optSel.onchange = () => {
+          if (this.chatbotEngine) this.chatbotEngine.setTranslateDirection(optSel.value);
+        };
       } else if (gameKey === 'chatbot') {
         optGroup.style.display = 'flex';
         optLabel.innerHTML = '<span class="gpc-cfg-icon">💬</span> Pratik Alanı:';
@@ -2096,6 +2123,20 @@ class CengelCrosswordApp {
             <circle cx="140" cy="90" r="30"/><circle cx="260" cy="100" r="30"/><circle cx="200" cy="210" r="30"/>
             <circle cx="540" cy="90" r="32"/><circle cx="660" cy="100" r="32"/><circle cx="600" cy="210" r="32"/>
           </g>
+        </svg>
+      `;
+    } else if (gameKey === 'translate') {
+      backdrop.innerHTML = `
+        <svg viewBox="0 0 800 300" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="trBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4338ca" stop-opacity="0.42"/><stop offset="100%" stop-color="#312e81" stop-opacity="0.65"/></linearGradient>
+          </defs>
+          <rect width="800" height="300" fill="url(#trBg)"/>
+          <g fill="#fde68a" opacity="0.25">
+            <rect x="80" y="55" width="150" height="75" rx="18"/>
+            <rect x="570" y="105" width="155" height="75" rx="18"/>
+          </g>
+          <circle cx="400" cy="145" r="72" fill="none" stroke="#818cf8" stroke-width="4" stroke-dasharray="14 8" opacity="0.45"/>
         </svg>
       `;
     } else if (gameKey === 'chatbot') {
@@ -2205,9 +2246,22 @@ class CengelCrosswordApp {
       }
       const sSel = document.getElementById('scrambleCountSelect');
       if (sSel) sSel.value = String(count);
+    } else if (targetKey === 'translate') {
+      const modeSel = document.getElementById('gpcGameModeSelect');
+      const optSel = document.getElementById('gpcGameOptionSelect');
+      const lvl = (modeSel && ['A1', 'A2', 'B1', 'B2'].includes(modeSel.value)) ? modeSel.value : 'A1';
+      const dir = (optSel && ['TR_TO_EN', 'EN_TO_TR'].includes(optSel.value)) ? optSel.value : 'TR_TO_EN';
+      if (this.chatbotEngine) {
+        const prevDir = this.chatbotEngine.translateDirection;
+        this.chatbotEngine.setTranslateLevel(lvl);
+        this.chatbotEngine.setTranslateDirection(dir);
+        if (prevDir !== dir) {
+          this.chatbotEngine.translateMessages = [];
+        }
+      }
     } else if (targetKey === 'chatbot') {
       const modeSel = document.getElementById('gpcGameModeSelect');
-      const lvl = (modeSel && ['A2', 'B1', 'B2'].includes(modeSel.value)) ? modeSel.value : 'A2';
+      const lvl = (modeSel && ['A1', 'A2', 'B1', 'B2'].includes(modeSel.value)) ? modeSel.value : 'A2';
       if (this.chatbotEngine) {
         this.chatbotEngine.setLevel(lvl);
       }
@@ -2288,32 +2342,22 @@ class CengelCrosswordApp {
             <text x="149" y="311" font-family="system-ui, sans-serif" font-weight="900" font-size="44" fill="#0369a1">C</text>
             <polygon points="256 220 276 276 256 264 236 276" fill="#facc15"/>
           </svg>`;
-      } else if (gameKey === 'chatbot') {
+      } else if (gameKey === 'translate') {
         gpcIcon.innerHTML = `
           <svg viewBox="0 0 512 512" class="gi-svg" aria-hidden="true">
-            <rect x="40" y="40" width="432" height="432" rx="64" fill="#0f766e"/>
-            <rect x="60" y="60" width="392" height="392" rx="50" fill="#14b8a6"/>
-            <!-- Emma Bayan Eğitmen Vitrin İkonu -->
-            <circle cx="256" cy="230" r="140" fill="#0f172a" stroke="#f59e0b" stroke-width="12"/>
-            <path d="M160 210c0-65 42-100 96-100s96 35 96 100c0 40-8 75-20 100-14-25-24-40-76-40s-62 15-76 40c-12-25-20-60-20-100z" fill="#78350f"/>
-            <path d="M140 230c-10 35-5 75 10 105 5 15 20 40 30 40 10 0 5-25 0-40-5-30-10-70-5-105z" fill="#92400e"/>
-            <path d="M372 230c10 35 5 75-10 105-5 15-20 40-30 40-10 0-5-25 0-40 5-30 10-70 5-105z" fill="#92400e"/>
-            <circle cx="256" cy="210" r="70" fill="#fde68a"/>
-            <path d="M190 190c6-45 30-70 66-70s66 25 66 70c-18-30-38-40-66-40s-48 10-66 40z" fill="#92400e"/>
-            <circle cx="225" cy="205" r="10" fill="#0f172a"/>
-            <circle cx="287" cy="205" r="10" fill="#0f172a"/>
-            <ellipse cx="205" cy="225" rx="10" ry="6" fill="#fca5a5" opacity="0.6"/>
-            <ellipse cx="307" cy="225" rx="10" ry="6" fill="#fca5a5" opacity="0.6"/>
-            <path d="M232 245c14 14 34 14 48 0" fill="none" stroke="#be123c" stroke-width="8" stroke-linecap="round"/>
-            <circle cx="185" cy="235" r="8" fill="#fbbf24"/>
-            <circle cx="327" cy="235" r="8" fill="#fbbf24"/>
-            <!-- Konuşma Baloncuğu Rozeti -->
-            <rect x="140" y="370" width="232" height="60" rx="20" fill="#ffffff" stroke="#0d9488" stroke-width="7"/>
-            <polygon points="230 430 256 455 270 430" fill="#ffffff"/>
-            <circle cx="200" cy="400" r="7" fill="#10b981"/>
-            <circle cx="256" cy="400" r="7" fill="#f59e0b"/>
-            <circle cx="312" cy="400" r="7" fill="#0284c7"/>
+            <rect x="40" y="40" width="432" height="432" rx="64" fill="#4f46e5"/>
+            <rect x="60" y="60" width="392" height="392" rx="50" fill="#6366f1"/>
+            <rect x="92" y="102" width="210" height="145" rx="28" fill="#ffffff"/>
+            <polygon points="145 247 125 282 182 247" fill="#ffffff"/>
+            <text x="197" y="192" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="82" fill="#4338ca">TR</text>
+            <rect x="210" y="258" width="210" height="145" rx="28" fill="#fbbf24" stroke="#ffffff" stroke-width="10"/>
+            <polygon points="365 403 385 438 328 403" fill="#fbbf24"/>
+            <text x="315" y="348" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="82" fill="#78350f">EN</text>
+            <path d="M332 135c28 12 46 38 46 68" fill="none" stroke="#fde047" stroke-width="18" stroke-linecap="round"/>
+            <polygon points="378 222 354 190 402 190" fill="#fde047"/>
           </svg>`;
+      } else if (gameKey === 'chatbot') {
+        gpcIcon.innerHTML = `<img src="emma-avatar.jpg" alt="Emma AI Eğitmen" class="emma-showcase-photo" />`;
       }
     }
 
@@ -2329,19 +2373,21 @@ class CengelCrosswordApp {
     this.updateGpcPoolSummary();
     this.populateGpcGameOptions(gameKey);
 
-    // Oyun modu etiket metnini oyuna göre ayarla (Chatbot için "Konuşma Dili:", diğerleri için "Oyun Modu:")
+    // Oyun modu etiket metnini oyuna göre ayarla (Chatbot ve Çeviri Pratiği için "Konuşma Dili:", diğerleri için "Oyun Modu:")
     const modeLabel = document.getElementById('gpcGameModeLabelText') || document.querySelector('.gpc-mode-group .gpc-config-label span');
     if (modeLabel) {
-      modeLabel.textContent = gameKey === 'chatbot' ? 'Konuşma Dili:' : 'Oyun Modu:';
+      modeLabel.textContent = (gameKey === 'chatbot' || gameKey === 'translate') ? 'Konuşma Dili:' : 'Oyun Modu:';
     }
 
-    // AI Sohbet modunda tüm havuzlar sabit ve kilitli olsun (Kelimelik gibi)
+    // AI Sohbet ve Çeviri Pratiği modunda kelime havuzu seçicisini pasifleştir
     const poolTrigger = document.getElementById('btnCentralPoolToggle') || document.getElementById('btnGpcPoolToggle');
     if (poolTrigger) {
-      if (gameKey === 'chatbot') {
+      if (gameKey === 'chatbot' || gameKey === 'translate') {
         poolTrigger.style.pointerEvents = 'none';
         poolTrigger.style.opacity = '0.75';
-        poolTrigger.title = 'AI Sohbet modunda tüm kelime havuzları otomatik aktiftir';
+        poolTrigger.title = gameKey === 'translate'
+          ? 'Çeviri Pratiği kelime havuzundan bağımsız olarak cümle üretir'
+          : 'AI Sohbet modunda tüm kelime havuzları otomatik aktiftir';
       } else {
         poolTrigger.style.pointerEvents = 'auto';
         poolTrigger.style.opacity = '1';
@@ -2349,13 +2395,17 @@ class CengelCrosswordApp {
       }
     }
 
-    // Oyun modu seçicisini oyuna göre uyarla (Kelimelik ve Eşleştirme tek tiptir ve seçim yapılamaz; Chatbot A2/B1/B2 seviyeleridir)
+    // Oyun modu seçicisini oyuna göre uyarla
     const modeSelect = document.getElementById('gpcGameModeSelect');
     if (modeSelect) {
       modeSelect.onchange = null;
-      if (gameKey === 'chatbot') {
-        const currentLevel = (this.chatbotEngine && this.chatbotEngine.level) || 'A2';
+      if (gameKey === 'chatbot' || gameKey === 'translate') {
+        const isTranslate = gameKey === 'translate';
+        const currentLevel = isTranslate
+          ? ((this.chatbotEngine && this.chatbotEngine.translateLevel) || 'A1')
+          : ((this.chatbotEngine && this.chatbotEngine.level) || 'A2');
         modeSelect.innerHTML = `
+          <option value="A1"${currentLevel === 'A1' ? ' selected' : ''}>🌱 A1 İngilizce (Başlangıç)</option>
           <option value="A2"${currentLevel === 'A2' ? ' selected' : ''}>🟢 A2 İngilizce (Temel)</option>
           <option value="B1"${currentLevel === 'B1' ? ' selected' : ''}>🟡 B1 İngilizce (Orta)</option>
           <option value="B2"${currentLevel === 'B2' ? ' selected' : ''}>🔵 B2 İngilizce (İleri)</option>
@@ -2366,8 +2416,13 @@ class CengelCrosswordApp {
         modeSelect.value = currentLevel;
         modeSelect.onchange = () => {
           const val = modeSelect.value;
-          if (this.chatbotEngine) this.chatbotEngine.setLevel(val);
-          this.homeGameProfiles.chatbot.difficulty = val + ' İngilizce';
+          if (this.chatbotEngine) {
+            if (isTranslate) this.chatbotEngine.setTranslateLevel(val);
+            else this.chatbotEngine.setLevel(val);
+          }
+          if (this.homeGameProfiles[gameKey]) {
+            this.homeGameProfiles[gameKey].difficulty = val + ' İngilizce';
+          }
           if (gpcDiff) gpcDiff.textContent = val + ' İngilizce';
         };
       } else if (gameKey === 'kelimelik') {
@@ -2400,20 +2455,19 @@ class CengelCrosswordApp {
       }
     }
 
-    // Skor ve İstatistikleri Güncelle (Chatbot serbest pratik modudur)
-    if (gameKey === 'chatbot') {
+    // Skor ve İstatistikleri Güncelle (Chatbot ve Çeviri Pratiği serbest pratik modudur)
+    if (gameKey === 'chatbot' || gameKey === 'translate') {
       if (gpcHigh) gpcHigh.textContent = '-';
       if (gpcSolved) gpcSolved.textContent = 'Serbest';
     } else {
-      try {
-        const records = JSON.parse(localStorage.getItem(`english_easy_lb_${gameKey}`) || '[]');
-        const high = records.length > 0 ? Math.max(...records.map(r => r.score || 0)) : 0;
-        if (gpcHigh) gpcHigh.textContent = high > 0 ? `${high} P` : '-';
-        if (gpcSolved) gpcSolved.textContent = records.length > 0 ? `${records.length} Tur` : '0';
-      } catch (_) {
-        if (gpcHigh) gpcHigh.textContent = '-';
-        if (gpcSolved) gpcSolved.textContent = '0';
-      }
+      const stats = this.loadGameStats();
+      const gs = stats[gameKey] || {};
+      const lb = (this.gameLeaderboards && this.gameLeaderboards[gameKey]) || [];
+      const lbHigh = lb.length > 0 ? Math.max(...lb.map(r => r.score || 0)) : 0;
+      const high = Math.max(gs.highScore || 0, lbHigh);
+      const solved = gs.totalSolved || 0;
+      if (gpcHigh) gpcHigh.textContent = high > 0 ? `${high} P` : '-';
+      if (gpcSolved) gpcSolved.textContent = `${solved}`;
     }
   }
 
@@ -2478,67 +2532,161 @@ class CengelCrosswordApp {
     this.syncBodyModalLock();
   }
 
+  createEmptyGameStats() {
+    return {
+      kelimelik: { games: 0, highScore: 0, totalScore: 0, totalSolved: 0, accuracySum: 0 },
+      crossword: { games: 0, highScore: 0, totalScore: 0, totalSolved: 0, bestStreak: 0, currentNoHintStreak: 0, accuracySum: 0 },
+      quiz: { games: 0, highScore: 0, totalScore: 0, totalSolved: 0, bestStreak: 0, accuracySum: 0 },
+      match: { games: 0, highScore: 0, totalScore: 0, totalSolved: 0, bestMoves: 0, accuracySum: 0 },
+      scramble: { games: 0, highScore: 0, totalScore: 0, totalSolved: 0, bestStreak: 0, accuracySum: 0 }
+    };
+  }
+
+  loadGameStats() {
+    if (this._gameStatsCache) return this._gameStatsCache;
+    const base = this.createEmptyGameStats();
+    try {
+      const raw = localStorage.getItem('ENG_EASY_STATS_V1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        Object.keys(base).forEach(k => {
+          if (parsed && parsed[k] && typeof parsed[k] === 'object') {
+            base[k] = { ...base[k], ...parsed[k] };
+          }
+        });
+      }
+    } catch (_) {}
+    this._gameStatsCache = base;
+    return base;
+  }
+
+  saveGameStats(statsObj) {
+    this._gameStatsCache = statsObj || this.loadGameStats();
+    try {
+      localStorage.setItem('ENG_EASY_STATS_V1', JSON.stringify(this._gameStatsCache));
+    } catch (_) {}
+  }
+
+  recordGameCompletionStats(gameKey, score) {
+    const gKey = (gameKey || '').toLowerCase();
+    const stats = this.loadGameStats();
+    if (!stats[gKey]) return;
+
+    const s = stats[gKey];
+    const cleanScore = Math.max(0, Math.round(score || 0));
+    s.games = (s.games || 0) + 1;
+    s.highScore = Math.max(s.highScore || 0, cleanScore);
+    s.totalScore = (s.totalScore || 0) + cleanScore;
+
+    if (gKey === 'kelimelik') {
+      const solved = (this.kelimelikState && this.kelimelikState.solvedCount) || 0;
+      const target = (this.kelimelikState && this.kelimelikState.targetWords) || 10;
+      const acc = Math.min(100, Math.round((solved / Math.max(1, target)) * 100));
+      s.totalSolved = (s.totalSolved || 0) + solved;
+      s.accuracySum = (s.accuracySum || 0) + acc;
+    } else if (gKey === 'crossword') {
+      const total = Array.isArray(this.placedWords) ? this.placedWords.length : 0;
+      const solved = Array.isArray(this.placedWords) ? this.placedWords.filter(w => w.solved).length : 0;
+      const hints = this.crosswordHintsUsed || 0;
+      if (hints === 0 && solved > 0) {
+        s.currentNoHintStreak = (s.currentNoHintStreak || 0) + 1;
+        s.bestStreak = Math.max(s.bestStreak || 0, s.currentNoHintStreak);
+      } else {
+        s.currentNoHintStreak = 0;
+      }
+      const acc = total > 0 ? Math.max(0, Math.min(100, Math.round(((solved - Math.min(solved, hints * 0.5)) / total) * 100))) : 100;
+      s.totalSolved = (s.totalSolved || 0) + solved;
+      s.accuracySum = (s.accuracySum || 0) + acc;
+    } else if (gKey === 'quiz') {
+      const correct = (this.quizState && this.quizState.correct) || 0;
+      const total = (this.quizState && (this.quizState.total || (correct + (this.quizState.wrong || 0)))) || 0;
+      const bestStr = Math.max((this.quizState && this.quizState.bestStreak) || 0, (this.quizState && this.quizState.streak) || 0);
+      const acc = total > 0 ? Math.round((correct / total) * 100) : 0;
+      s.totalSolved = (s.totalSolved || 0) + correct;
+      s.bestStreak = Math.max(s.bestStreak || 0, bestStr);
+      s.accuracySum = (s.accuracySum || 0) + acc;
+    } else if (gKey === 'match') {
+      const pairs = (this.matchState && this.matchState.matchedPairs) || 0;
+      const totalPairs = (this.matchState && this.matchState.totalPairs) || pairs;
+      const moves = (this.matchState && this.matchState.moves) || 0;
+      const acc = moves > 0 ? Math.min(100, Math.round((totalPairs / moves) * 100)) : 100;
+      s.totalSolved = (s.totalSolved || 0) + pairs;
+      if (moves > 0 && (!s.bestMoves || moves < s.bestMoves)) {
+        s.bestMoves = moves;
+      }
+      s.accuracySum = (s.accuracySum || 0) + acc;
+    } else if (gKey === 'scramble') {
+      const solved = (this.scrambleState && this.scrambleState.solved) || 0;
+      const target = (this.scrambleState && this.scrambleState.targetCount) || solved;
+      const hints = (this.scrambleState && this.scrambleState.hintsUsed) || 0;
+      const bestStr = Math.max((this.scrambleState && this.scrambleState.bestStreak) || 0, (this.scrambleState && this.scrambleState.streak) || 0);
+      const acc = target > 0 ? Math.max(0, Math.min(100, Math.round(((solved - Math.min(solved, hints * 0.35)) / target) * 100))) : 100;
+      s.totalSolved = (s.totalSolved || 0) + solved;
+      s.bestStreak = Math.max(s.bestStreak || 0, bestStr);
+      s.accuracySum = (s.accuracySum || 0) + acc;
+    }
+
+    this.saveGameStats(stats);
+  }
+
   updateStatsModalView() {
     const poolWords = this.getUniqueWordsCount();
     const stWords = document.getElementById('stGaugeWords');
     if (stWords) stWords.textContent = poolWords;
 
+    const stats = this.loadGameStats();
+    const leaderboards = this.gameLeaderboards || this.loadLeaderboards();
     const gameKeys = ['kelimelik', 'crossword', 'quiz', 'match', 'scramble'];
     let totalGames = 0;
-    let totalScoreSum = 0;
-    const leaderboards = this.gameLeaderboards || this.loadLeaderboards();
+    let totalAccuracySum = 0;
 
     gameKeys.forEach(gKey => {
-      try {
-        let records = [];
-        if (leaderboards && Array.isArray(leaderboards[gKey]) && leaderboards[gKey].length > 0) {
-          records = leaderboards[gKey];
-        } else {
-          records = JSON.parse(localStorage.getItem(`english_easy_lb_${gKey}`) || '[]');
-        }
+      const s = stats[gKey] || {};
+      const lb = (leaderboards && Array.isArray(leaderboards[gKey])) ? leaderboards[gKey] : [];
+      const lbHigh = lb.length > 0 ? Math.max(...lb.map(r => r.score || 0)) : 0;
 
-        const count = records.length;
-        const high = count > 0 ? Math.max(...records.map(r => r.score || 0)) : 0;
-        totalGames += count;
-        records.forEach(r => totalScoreSum += (r.score || 0));
+      const games = s.games || 0;
+      const high = Math.max(s.highScore || 0, lbHigh);
+      const solved = s.totalSolved || 0;
+      totalGames += games;
+      totalAccuracySum += (s.accuracySum || 0);
 
-        if (gKey === 'kelimelik') {
-          const elH = document.getElementById('stKelimelikHigh');
-          const elS = document.getElementById('stKelimelikSolved');
-          const elG = document.getElementById('stKelimelikGames');
-          if (elH) elH.textContent = `${high} P`;
-          if (elS) elS.textContent = count > 0 ? `${count * 5}` : '0';
-          if (elG) elG.textContent = `${count}`;
-        } else if (gKey === 'crossword') {
-          const elH = document.getElementById('stCrosswordHigh');
-          const elS = document.getElementById('stCrosswordSolved');
-          const elStr = document.getElementById('stCrosswordStreak');
-          if (elH) elH.textContent = `${high} P`;
-          if (elS) elS.textContent = `${count}`;
-          if (elStr) elStr.textContent = count > 0 ? `${Math.min(30, count * 3)}x` : '0x';
-        } else if (gKey === 'quiz') {
-          const elH = document.getElementById('stQuizHigh');
-          const elS = document.getElementById('stQuizSolved');
-          const elStr = document.getElementById('stQuizStreak');
-          if (elH) elH.textContent = `${high} P`;
-          if (elS) elS.textContent = count > 0 ? `${count * 15}` : '0';
-          if (elStr) elStr.textContent = count > 0 ? `${Math.min(25, count * 5)}x` : '0x';
-        } else if (gKey === 'match') {
-          const elH = document.getElementById('stMatchHigh');
-          const elG = document.getElementById('stMatchGames');
-          const elB = document.getElementById('stMatchBestMoves');
-          if (elH) elH.textContent = `${high} P`;
-          if (elG) elG.textContent = `${count}`;
-          if (elB) elB.textContent = count > 0 ? '14 Hamle' : '-';
-        } else if (gKey === 'scramble') {
-          const elH = document.getElementById('stScrambleHigh');
-          const elS = document.getElementById('stScrambleSolved');
-          const elStr = document.getElementById('stScrambleStreak');
-          if (elH) elH.textContent = `${high} P`;
-          if (elS) elS.textContent = count > 0 ? `${count * 8}` : '0';
-          if (elStr) elStr.textContent = count > 0 ? `${Math.min(20, count * 4)}x` : '0x';
-        }
-      } catch (_) {}
+      if (gKey === 'kelimelik') {
+        const elH = document.getElementById('stKelimelikHigh');
+        const elS = document.getElementById('stKelimelikSolved');
+        const elG = document.getElementById('stKelimelikGames');
+        if (elH) elH.textContent = `${high} P`;
+        if (elS) elS.textContent = `${solved}`;
+        if (elG) elG.textContent = `${games}`;
+      } else if (gKey === 'crossword') {
+        const elH = document.getElementById('stCrosswordHigh');
+        const elS = document.getElementById('stCrosswordSolved');
+        const elStr = document.getElementById('stCrosswordStreak');
+        if (elH) elH.textContent = `${high} P`;
+        if (elS) elS.textContent = `${games}`;
+        if (elStr) elStr.textContent = `${s.bestStreak || 0}x`;
+      } else if (gKey === 'quiz') {
+        const elH = document.getElementById('stQuizHigh');
+        const elS = document.getElementById('stQuizSolved');
+        const elStr = document.getElementById('stQuizStreak');
+        if (elH) elH.textContent = `${high} P`;
+        if (elS) elS.textContent = `${solved}`;
+        if (elStr) elStr.textContent = `${s.bestStreak || 0}x`;
+      } else if (gKey === 'match') {
+        const elH = document.getElementById('stMatchHigh');
+        const elG = document.getElementById('stMatchGames');
+        const elB = document.getElementById('stMatchBestMoves');
+        if (elH) elH.textContent = `${high} P`;
+        if (elG) elG.textContent = `${games}`;
+        if (elB) elB.textContent = s.bestMoves > 0 ? `${s.bestMoves} Hamle` : '-';
+      } else if (gKey === 'scramble') {
+        const elH = document.getElementById('stScrambleHigh');
+        const elS = document.getElementById('stScrambleSolved');
+        const elStr = document.getElementById('stScrambleStreak');
+        if (elH) elH.textContent = `${high} P`;
+        if (elS) elS.textContent = `${solved}`;
+        if (elStr) elStr.textContent = `${s.bestStreak || 0}x`;
+      }
     });
 
     const stGames = document.getElementById('stGaugeGames');
@@ -2549,7 +2697,7 @@ class CengelCrosswordApp {
       if (totalGames === 0) {
         stSuccess.textContent = '%0';
       } else {
-        const rate = Math.min(100, Math.max(50, Math.round(75 + (totalScoreSum / (totalGames * 100)) * 25)));
+        const rate = Math.max(0, Math.min(100, Math.round(totalAccuracySum / totalGames)));
         stSuccess.textContent = `%${rate}`;
       }
     }
@@ -2562,6 +2710,11 @@ class CengelCrosswordApp {
         localStorage.removeItem(`english_easy_lb_${g}`);
       } catch (_) {}
     });
+    try {
+      localStorage.removeItem('ENG_EASY_STATS_V1');
+    } catch (_) {}
+    this._gameStatsCache = this.createEmptyGameStats();
+    this.saveGameStats(this._gameStatsCache);
     this.gameLeaderboards = { kelimelik: [], crossword: [], quiz: [], match: [], scramble: [] };
     this.saveLeaderboards();
     this.updateStatsModalView();
@@ -2790,6 +2943,7 @@ class CengelCrosswordApp {
     }
 
     const rank = this.recordScore(gKey, currentScore, stat1Val ? `${stat1Label || 'Başarı'}: ${stat1Val}` : '');
+    this.recordGameCompletionStats(gKey, currentScore);
     const rankBadge = `🏆 Tebrikler! Puan tablosunda ${rank}. sıradasınız!`;
 
     if (this.victoryBurstIcon) this.victoryBurstIcon.textContent = icon || '🏆';
@@ -5764,6 +5918,7 @@ class CengelCrosswordApp {
     this.quizState.correct = 0;
     this.quizState.total = 0;
     this.quizState.streak = 0;
+    this.quizState.bestStreak = 0;
     this.quizState.score = 0;
     this.quizState.locked = false;
     if (this.quizHintTimeout) {
@@ -5923,6 +6078,7 @@ class CengelCrosswordApp {
     if (isCorrect) {
       this.quizState.correct++;
       this.quizState.streak++;
+      this.quizState.bestStreak = Math.max(this.quizState.bestStreak || 0, this.quizState.streak);
       const earnedPts = 100 + (this.quizState.streak * 20);
       this.quizState.score = (this.quizState.score || 0) + earnedPts;
       if (this.quizState.streak > 0 && this.quizState.streak % 5 === 0) {
@@ -6268,6 +6424,7 @@ class CengelCrosswordApp {
     this.scrambleState.solved = 0;
     this.scrambleState.hintsUsed = 0;
     this.scrambleState.streak = 0;
+    this.scrambleState.bestStreak = 0;
     this.scrambleState.score = 0;
     this.scrambleState.currentWordUsedHint = false;
     this.scrambleState.currentWordHadError = false;
@@ -6499,6 +6656,7 @@ class CengelCrosswordApp {
       let celebratedStreak = false;
       if (!this.scrambleState.currentWordUsedHint && !this.scrambleState.currentWordHadError) {
         this.scrambleState.streak = (this.scrambleState.streak || 0) + 1;
+        this.scrambleState.bestStreak = Math.max(this.scrambleState.bestStreak || 0, this.scrambleState.streak);
         if (this.scrambleState.streak > 0 && this.scrambleState.streak % 5 === 0) {
           celebratedStreak = true;
           this.triggerStreakCelebration(this.scrambleState.streak);
@@ -8391,17 +8549,62 @@ class CengelCrosswordApp {
   /* =========================================================================
      6. AI SOHBET & PRATİK ARKADAŞI (EMMA CHATBOT) SİSTEMİ
      ========================================================================= */
-  initChatbotView() {
+  initChatbotView(mode = 'CHAT') {
     this.bindChatbotEventsOnce();
-    const lvl = (this.chatbotEngine && this.chatbotEngine.level) || 'A2';
-    const levelDisplay = document.getElementById('chatLevelDisplay');
-    const levelSelect = document.getElementById('chatLevelSelect');
-    if (levelDisplay) levelDisplay.textContent = `${lvl} İngilizce`;
-    if (levelSelect) levelSelect.value = lvl;
-
+    const isTranslate = mode === 'TRANSLATE';
     if (this.chatbotEngine) {
+      this.chatbotEngine.mode = isTranslate ? 'TRANSLATE' : 'CHAT';
       this.chatbotEngine.isTyping = false;
     }
+
+    const lvl = this.chatbotEngine ? this.chatbotEngine.getActiveLevel() : (isTranslate ? 'A1' : 'A2');
+    const dir = (this.chatbotEngine && this.chatbotEngine.translateDirection) || 'TR_TO_EN';
+    const isEnToTr = isTranslate && dir === 'EN_TO_TR';
+    const levelDisplay = document.getElementById('chatLevelDisplay');
+    const levelSelect = document.getElementById('chatLevelSelect');
+    const dirWrap = document.getElementById('chatTranslateDirWrap');
+    const dirSelect = document.getElementById('chatTranslateDirSelect');
+    const drawerLevelSelect = document.getElementById('drawerChatLevelSelect');
+    const drawerDirGroup = document.getElementById('drawerTranslateDirGroup');
+    const drawerDirSelect = document.getElementById('drawerTranslateDirSelect');
+    const roleTag = document.querySelector('#chatbotView .chat-profile-role-tag');
+    const infoBannerText = document.querySelector('#chatbotView .chat-welcome-info-card p');
+    const dayDividerSpan = document.querySelector('#chatbotView .chat-day-divider span');
+    const input = document.getElementById('chatInputText');
+
+    if (this.chatbotView) {
+      this.chatbotView.classList.toggle('mode-translate', isTranslate);
+    }
+    if (dirWrap) dirWrap.classList.toggle('hidden', !isTranslate);
+    if (dirSelect) dirSelect.value = dir;
+    if (drawerLevelSelect) drawerLevelSelect.value = lvl;
+    if (drawerDirGroup) drawerDirGroup.classList.toggle('hidden', !isTranslate);
+    if (drawerDirSelect) drawerDirSelect.value = dir;
+    if (roleTag) roleTag.textContent = isTranslate ? 'Çeviri Pratiği' : 'AI Eğitmen';
+    if (levelDisplay) {
+      levelDisplay.textContent = isTranslate
+        ? `${lvl} • ${isEnToTr ? 'EN ➔ TR' : 'TR ➔ EN'}`
+        : `${lvl} İngilizce`;
+    }
+    if (levelSelect) levelSelect.value = lvl;
+    if (dayDividerSpan) {
+      dayDividerSpan.textContent = isTranslate
+        ? (isEnToTr ? '📝 İngilizce ➔ Türkçe Çeviri Pratiği' : '📝 Türkçe ➔ İngilizce Çeviri Pratiği')
+        : '📅 Bugün • İngilizce Pratik Seansı';
+    }
+    if (infoBannerText) {
+      infoBannerText.innerHTML = isTranslate
+        ? (isEnToTr
+          ? 'Emma seçtiğiniz seviyede (A1–B2) <strong>İngilizce cümleler</strong> kurar; siz <strong>Türkçesini</strong> yazıp gönderirsiniz. Anlam ve zaman kipi hatalarını analiz edip yeni cümleyle devam eder.'
+          : 'Emma seçtiğiniz seviyede (A1–B2) <strong>Türkçe cümleler</strong> kurar; siz <strong>İngilizcesini</strong> yazıp gönderirsiniz. Yazım, kelime sırası veya zaman kipi hatalarını analiz edip yeni cümleyle devam eder.')
+        : 'Emma ile dilediğiniz gibi İngilizce sohbet edin. Seçtiğiniz seviyede (A1–B2) doğal diyaloglar kurarak pratik yapabilirsiniz.';
+    }
+    if (input) {
+      input.placeholder = isTranslate
+        ? (isEnToTr ? 'Cümlenin Türkçesini yazın...' : 'Cümlenin İngilizcesini yazın...')
+        : 'İngilizce mesajınızı yazın...';
+    }
+
     const sendBtn = document.getElementById('btnChatSend');
     if (sendBtn) {
       sendBtn.disabled = false;
@@ -8417,13 +8620,14 @@ class CengelCrosswordApp {
     const enginePill = document.getElementById('chatEnginePill');
     const engineText = document.getElementById('chatEngineText');
     if (this.chatbotEngine) {
-      const isGemini = typeof GEMINI_API_KEY !== 'undefined' && GEMINI_API_KEY && GEMINI_API_KEY !== "BURAYA_ANAHTARI_YAZACAĞIM";
-      if (engineText) engineText.textContent = isGemini ? '✨ Gemini Flash Lite Aktif' : (this.chatbotEngine.webGpuAvailable ? 'WebGPU Aktif' : 'Yerel Akıllı NLP');
-      if (enginePill) enginePill.title = isGemini ? 'Google AI Studio Gemini Flash Lite (Canlı Yapay Zeka)' : 'Tarayıcı içi yerel zeka devrede (Offline)';
+      const isGemini = typeof window.hasValidApiKey === 'function' && window.hasValidApiKey();
+      if (engineText) engineText.textContent = isGemini ? '✨ Gemini 3.5 Flash Lite Aktif' : '🔑 API Anahtarı Gerekli';
+      if (enginePill) enginePill.title = isGemini ? 'Google AI Studio Gemini 3.5 Flash Lite (Canlı Yapay Zeka)' : 'Sağ üst menüden API anahtarınızı girin';
     }
 
-    // Mesajlar boşsa veya yalnızca hata mesajları varsa sıfırla ve yeni selamla başla
-    const validMsgs = (this.chatbotEngine && this.chatbotEngine.messages || []).filter(m => m && m.text && !m.isError && !m.text.startsWith('⚠️'));
+    // Mesajlar boşsa veya yalnızca hata mesajları varsa sıfırla ve başla
+    const activeMsgs = this.chatbotEngine ? this.chatbotEngine.getActiveMessages() : [];
+    const validMsgs = activeMsgs.filter(m => m && m.text && !m.isError && !m.text.startsWith('⚠️'));
     if (!validMsgs || validMsgs.length === 0) {
       this.resetChatbotConversation();
     } else {
@@ -8432,7 +8636,6 @@ class CengelCrosswordApp {
     this.renderChatSuggestions();
     this.updateChatApiKeyUI();
 
-    const input = document.getElementById('chatInputText');
     if (input) {
       input.disabled = false;
       setTimeout(() => { try { input.focus(); } catch (_) {} }, 250);
@@ -8477,19 +8680,63 @@ class CengelCrosswordApp {
       });
     }
 
-    const levelSelect = document.getElementById('chatLevelSelect');
-    if (levelSelect) {
-      levelSelect.addEventListener('change', () => {
-        const newLvl = levelSelect.value;
-        if (this.chatbotEngine) {
+    const applyDirectionChange = (newDir) => {
+      if (this.chatbotEngine) {
+        this.chatbotEngine.setTranslateDirection(newDir);
+        this.chatbotEngine.translateMessages = [];
+      }
+      this.initChatbotView('TRANSLATE');
+      this.sfx.playType();
+      this.showFloatingToast(
+        newDir === 'EN_TO_TR' ? '🔄 Yön: İngilizce ➔ Türkçe' : '🔄 Yön: Türkçe ➔ İngilizce',
+        'success'
+      );
+    };
+
+    const dirSelect = document.getElementById('chatTranslateDirSelect');
+    if (dirSelect) {
+      dirSelect.addEventListener('change', () => applyDirectionChange(dirSelect.value));
+    }
+    const drawerDirSelect = document.getElementById('drawerTranslateDirSelect');
+    if (drawerDirSelect) {
+      drawerDirSelect.addEventListener('change', () => applyDirectionChange(drawerDirSelect.value));
+    }
+
+    const applyLevelChange = (newLvl) => {
+      const isTranslate = this.chatbotEngine && this.chatbotEngine.mode === 'TRANSLATE';
+      if (this.chatbotEngine) {
+        if (isTranslate) {
+          this.chatbotEngine.setTranslateLevel(newLvl);
+        } else {
           this.chatbotEngine.setLevel(newLvl);
         }
-        const levelDisplay = document.getElementById('chatLevelDisplay');
-        if (levelDisplay) levelDisplay.textContent = `${newLvl} İngilizce`;
-        this.renderChatSuggestions();
-        this.sfx.playType();
-        this.showFloatingToast(`🎯 Konuşma seviyesi: ${newLvl} İngilizce`, 'success');
-      });
+      }
+      const topLvl = document.getElementById('chatLevelSelect');
+      const drwLvl = document.getElementById('drawerChatLevelSelect');
+      if (topLvl) topLvl.value = newLvl;
+      if (drwLvl) drwLvl.value = newLvl;
+      const levelDisplay = document.getElementById('chatLevelDisplay');
+      const dir = (this.chatbotEngine && this.chatbotEngine.translateDirection) || 'TR_TO_EN';
+      if (levelDisplay) {
+        levelDisplay.textContent = isTranslate
+          ? `${newLvl} • ${dir === 'EN_TO_TR' ? 'EN ➔ TR' : 'TR ➔ EN'}`
+          : `${newLvl} İngilizce`;
+      }
+      if (isTranslate) {
+        this.resetChatbotConversation();
+      }
+      this.renderChatSuggestions();
+      this.sfx.playType();
+      this.showFloatingToast(`🎯 Konuşma seviyesi: ${newLvl} İngilizce`, 'success');
+    };
+
+    const levelSelect = document.getElementById('chatLevelSelect');
+    if (levelSelect) {
+      levelSelect.addEventListener('change', () => applyLevelChange(levelSelect.value));
+    }
+    const drawerLevelSelect = document.getElementById('drawerChatLevelSelect');
+    if (drawerLevelSelect) {
+      drawerLevelSelect.addEventListener('change', () => applyLevelChange(drawerLevelSelect.value));
     }
 
     const form = document.getElementById('chatMessageForm');
@@ -8774,9 +9021,15 @@ class CengelCrosswordApp {
     if (!this.chatbotEngine) return;
     this._hintAnswerIndex = -1;
     this._lastHintQuestionTopic = null;
-    this.chatbotEngine.messages = [];
-    const greeting = this.chatbotEngine.getInitialGreeting();
-    this.chatbotEngine.messages.push(greeting);
+    if (this.chatbotEngine.mode === 'TRANSLATE') {
+      this.chatbotEngine.translateMessages = [];
+      const greeting = this.chatbotEngine.getTranslateInitialGreeting();
+      this.chatbotEngine.translateMessages.push(greeting);
+    } else {
+      this.chatbotEngine.messages = [];
+      const greeting = this.chatbotEngine.getInitialGreeting();
+      this.chatbotEngine.messages.push(greeting);
+    }
     this.renderAllChatMessages();
     this.renderChatSuggestions();
     this.scrollChatToBottom();
@@ -8786,7 +9039,8 @@ class CengelCrosswordApp {
     const thread = document.getElementById('chatThread');
     if (!thread || !this.chatbotEngine) return;
     thread.innerHTML = '';
-    this.chatbotEngine.messages.forEach(msg => {
+    const list = this.chatbotEngine.getActiveMessages();
+    list.forEach(msg => {
       this.appendChatMessageDOM(msg, false);
     });
     this.scrollChatToBottom();
@@ -8804,21 +9058,7 @@ class CengelCrosswordApp {
     if (isBot) {
       avatarHtml = `
         <div class="chat-msg-avatar-mini" title="Emma (AI Eğitmen)">
-          <svg viewBox="0 0 120 120" width="28" height="28" aria-hidden="true">
-            <circle cx="60" cy="60" r="58" fill="#0f172a" stroke="#f59e0b" stroke-width="4"/>
-            <path d="M30 52c0-24 13-38 30-38s30 14 30 38c0 14-2 28-6 38-5 12-10 18-12 24-4-6-6-14-12-24-4-10-6-24-6-38z" fill="#78350f"/>
-            <rect x="52" y="70" width="16" height="18" fill="#fde68a"/>
-            <path d="M22 114c3-22 16-32 38-32s35 10 38 32z" fill="#0d9488"/>
-            <circle cx="60" cy="52" r="24" fill="#fde68a"/>
-            <path d="M36 46c2-16 11-26 24-26s24 10 24 26c-6-10-14-14-24-14s-18 4-24 14z" fill="#92400e"/>
-            <circle cx="50" cy="49" r="3.2" fill="#0f172a"/>
-            <circle cx="70" cy="49" r="3.2" fill="#0f172a"/>
-            <ellipse cx="43" cy="54" rx="3.5" ry="2" fill="#fca5a5" opacity="0.65"/>
-            <ellipse cx="77" cy="54" rx="3.5" ry="2" fill="#fca5a5" opacity="0.65"/>
-            <path d="M52 59c3 4 13 4 16 0" fill="none" stroke="#be123c" stroke-width="2.6" stroke-linecap="round"/>
-            <circle cx="36" cy="56" r="2.8" fill="#fbbf24"/>
-            <circle cx="84" cy="56" r="2.8" fill="#fbbf24"/>
-          </svg>
+          <img src="emma-avatar.jpg" alt="Emma" class="chat-msg-avatar-photo" />
         </div>
       `;
     } else {
@@ -8838,8 +9078,8 @@ class CengelCrosswordApp {
       `;
     }
 
-    // Havuz kelimelerini vurgula
-    let formattedText = this.escapeHTML(msg.text);
+    // Havuz kelimelerini vurgula ve satır sonlarını koru
+    let formattedText = this.escapeHTML(msg.text).replace(/\n/g, '<br>');
     if (isBot && Array.isArray(msg.poolWords) && msg.poolWords.length > 0) {
       msg.poolWords.forEach(pw => {
         if (!pw) return;
@@ -8849,7 +9089,8 @@ class CengelCrosswordApp {
     }
 
     const isErrorMsg = Boolean(msg.isError || (msg.text && msg.text.startsWith('⚠️')));
-    const ttsButtonHtml = (isBot && !isErrorMsg) ? `
+    const textToSpeak = msg.speakText !== undefined ? msg.speakText : msg.text;
+    const ttsButtonHtml = (isBot && !isErrorMsg && textToSpeak) ? `
       <button type="button" class="chat-bubble-speak-btn" title="Emma'nın Telaffuzunu Dinle (Yavaş & Net)" aria-label="Sesli Dinle">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
       </button>
@@ -8871,10 +9112,10 @@ class CengelCrosswordApp {
       const spkBtn = row.querySelector('.chat-bubble-speak-btn');
       if (spkBtn) {
         spkBtn.addEventListener('click', () => {
-          if (this.chatbotEngine) {
+          if (this.chatbotEngine && textToSpeak) {
             spkBtn.classList.add('is-speaking');
             this.chatbotEngine.speak(
-              msg.text,
+              textToSpeak,
               () => spkBtn.classList.add('is-speaking'),
               () => spkBtn.classList.remove('is-speaking')
             );
@@ -8925,8 +9166,24 @@ class CengelCrosswordApp {
     }
   }
 
-  handleChatHintPrompt() {
+  async handleChatHintPrompt() {
     if (!this.chatbotEngine) return;
+    if (this.chatbotEngine.mode === 'TRANSLATE') {
+      if (typeof window.hasValidApiKey === 'function' && !window.hasValidApiKey()) {
+        this.openChatSettingsDrawer();
+        this.showFloatingToast('⚠️ İpucu almak için önce Gemini API anahtarınızı girin.', 'warning');
+        return;
+      }
+      this.showFloatingToast('💡 Emma ipucu hazırlıyor...', 'info');
+      const hint = await this.chatbotEngine.getTranslateHint();
+      if (hint) {
+        this.showFloatingToast(`💡 İpucu: ${hint}`, 'info', 4500);
+      } else {
+        this.showFloatingToast('💡 Cümleyi önce Özne + Fiil + Nesne sırasıyla kurmayı dene!', 'info', 3500);
+      }
+      return;
+    }
+
     const hintData = this.chatbotEngine.getContextualHintAnswers();
     const answers = hintData.answers || [];
     if (answers.length === 0) return;
@@ -8961,19 +9218,23 @@ class CengelCrosswordApp {
 
   speakLastChatMessage() {
     if (!this.chatbotEngine) return;
-    const msgs = this.chatbotEngine.messages || [];
-    const lastBotMsg = [...msgs].reverse().find(m => m.sender === 'bot' && !m.isError && !(m.text && m.text.startsWith('⚠️')));
-    if (lastBotMsg && lastBotMsg.text) {
+    const msgs = this.chatbotEngine.getActiveMessages() || [];
+    const lastBotMsg = [...msgs].reverse().find(m => {
+      const txt = m.speakText !== undefined ? m.speakText : m.text;
+      return m.sender === 'bot' && !m.isError && txt && !(m.text && m.text.startsWith('⚠️'));
+    });
+    const speakContent = lastBotMsg ? (lastBotMsg.speakText !== undefined ? lastBotMsg.speakText : lastBotMsg.text) : '';
+    if (lastBotMsg && speakContent) {
       const btn = document.getElementById('btnChatSpeakLast');
       if (btn) btn.classList.add('is-speaking');
       this.chatbotEngine.speak(
-        lastBotMsg.text,
+        speakContent,
         () => { if (btn) btn.classList.add('is-speaking'); },
         () => { if (btn) btn.classList.remove('is-speaking'); }
       );
       this.showFloatingToast('🔊 Emma konuşuyor...', 'info');
     } else {
-      this.showFloatingToast('Henüz seslendirilecek bir mesaj yok.', 'warning');
+      this.showFloatingToast('Henüz seslendirilecek bir İngilizce cümle yok.', 'warning');
     }
   }
 
@@ -9006,12 +9267,13 @@ class CengelCrosswordApp {
       sendBtn.style.pointerEvents = 'none';
     }
 
+    const activeMsgs = this.chatbotEngine.getActiveMessages();
     const userMsg = {
       sender: 'user',
       text: raw,
       time: this.chatbotEngine.getCurrentTimeString()
     };
-    this.chatbotEngine.messages.push(userMsg);
+    activeMsgs.push(userMsg);
     this.appendChatMessageDOM(userMsg, true);
     this.scrollChatToBottom();
 
@@ -9024,15 +9286,20 @@ class CengelCrosswordApp {
     }
 
     try {
-      const botResponse = await this.chatbotEngine.generateResponse(raw);
+      const isTranslate = this.chatbotEngine.mode === 'TRANSLATE';
+      const botResponse = isTranslate
+        ? await this.chatbotEngine.evaluateTranslation(raw)
+        : await this.chatbotEngine.generateResponse(raw);
 
       const botMsg = {
         sender: 'bot',
         text: botResponse.text,
+        speakText: botResponse.speakText,
+        isError: Boolean(botResponse.isError),
         time: this.chatbotEngine.getCurrentTimeString(),
         poolWords: botResponse.usedPoolWords || []
       };
-      this.chatbotEngine.messages.push(botMsg);
+      activeMsgs.push(botMsg);
       this.appendChatMessageDOM(botMsg, true);
       this.scrollChatToBottom();
 
