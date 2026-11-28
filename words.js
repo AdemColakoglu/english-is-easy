@@ -248,7 +248,7 @@ const DEFAULT_WORDS = [
         "en":  "Hamster"
     },
     {
-        "tr":  "Ginedomuzu",
+        "tr":  "Gine domuzu",
         "en":  "Guinea Pig"
     },
     {
@@ -773,7 +773,7 @@ const DEFAULT_WORDS = [
     },
     {
         "tr":  "Hollanda",
-        "en":  "Holland"
+        "en":  "Netherlands"
     },
     {
         "tr":  "Hollandalı",
@@ -1184,7 +1184,7 @@ const DEFAULT_WORDS = [
         "en":  "United Kingdom"
     },
     {
-        "tr":  "İngiliz",
+        "tr":  "Britanyalı",
         "en":  "British"
     },
     {
@@ -1660,7 +1660,7 @@ const DEFAULT_WORDS = [
         "en":  "Statesman"
     },
     {
-        "tr":  "Veznedar",
+        "tr":  "Sayman",
         "en":  "Treasurer"
     },
     {
@@ -1673,7 +1673,7 @@ const DEFAULT_WORDS = [
     },
     {
         "tr":  "Veteriner",
-        "en":  "Veterinary"
+        "en":  "Veterinarian"
     },
     {
         "tr":  "Vokalist",
@@ -1928,7 +1928,7 @@ const DEFAULT_WORDS = [
         "en":  "Read"
     },
     {
-        "tr":  "Çalmak",
+        "tr":  "Zil sesi",
         "en":  "Ring"
     },
     {
@@ -2004,11 +2004,11 @@ const DEFAULT_WORDS = [
         "en":  "Take"
     },
     {
-        "tr":  "Öğrenmek",
+        "tr":  "Öğretmek",
         "en":  "Teach"
     },
     {
-        "tr":  "Ağlamak",
+        "tr":  "Yırtmak",
         "en":  "Tear"
     },
     {
@@ -2188,11 +2188,11 @@ const DEFAULT_WORDS = [
         "en":  "Child"
     },
     {
-        "tr":  "Erkek Çocuk",
+        "tr":  "Oğul",
         "en":  "Son"
     },
     {
-        "tr":  "Kız Çocuk",
+        "tr":  "Kız Evlat",
         "en":  "Daughter"
     },
     {
@@ -2478,6 +2478,38 @@ const DEFAULT_WORDS = [
     {
         "tr":  "On beş",
         "en":  "Fifteen"
+    },
+    {
+        "tr":  "On altı",
+        "en":  "Sixteen"
+    },
+    {
+        "tr":  "On yedi",
+        "en":  "Seventeen"
+    },
+    {
+        "tr":  "On sekiz",
+        "en":  "Eighteen"
+    },
+    {
+        "tr":  "On dokuz",
+        "en":  "Nineteen"
+    },
+    {
+        "tr":  "Yirmi",
+        "en":  "Twenty"
+    },
+    {
+        "tr":  "Yirmi bir",
+        "en":  "Twenty one"
+    },
+    {
+        "tr":  "Yirmi iki",
+        "en":  "Twenty two"
+    },
+    {
+        "tr":  "Yirmi üç",
+        "en":  "Twenty three"
     },
     {
         "tr":  "Yirmi dört",
@@ -2913,7 +2945,7 @@ const DEFAULT_WORDS = [
     },
     {
         "tr":  "Mücevherler",
-        "en":  "Jewelleries"
+        "en":  "Jewels"
     },
     {
         "tr":  "Kurtlar",
