@@ -69,7 +69,7 @@ class SoundEffectsEngine {
       } catch (_) {}
     });
 
-    const musicMap = {
+    this.musicMap = {
       HOME: 'sounds/Intro_2.mp3',
       KELIMELIK: 'sounds/Cantorum.mp3',
       CROSSWORD: 'sounds/Idea_10.mp3',
@@ -78,26 +78,40 @@ class SoundEffectsEngine {
       SCRAMBLE: 'sounds/Starry_Night.mp3'
     };
 
-    Object.entries(musicMap).forEach(([screenKey, src]) => {
-      try {
-        const audio = new Audio(src);
-        audio.loop = true;
-        audio.volume = 0.35;
-        audio.preload = 'auto';
-        this.musicTracks[screenKey] = audio;
-      } catch (_) {}
-    });
+    // Tek bir yeniden kullanılabilir HTMLAudioElement kullanmak iOS Safari ve Android Chrome'da
+    // ilk dokunuşta kilidi açtıktan sonra tüm oyun geçişlerinde müziğin kesintisiz çalmasını sağlar.
+    try {
+      this.bgmPlayer = new Audio();
+      this.bgmPlayer.loop = true;
+      this.bgmPlayer.volume = 0.35;
+      this.bgmPlayer.preload = 'auto';
+      this.bgmPlayer.playsInline = true;
+      this.bgmPlayer.setAttribute('playsinline', '');
+      this.bgmPlayer.setAttribute('webkit-playsinline', '');
+      this.currentBgmSrc = '';
+    } catch (_) {
+      this.bgmPlayer = null;
+    }
   }
 
   initFocusMusicUnlock() {
     const tryResumeFocus = () => {
-      if (this.shouldPlayFocusMusic && this.musicEnabled && !this.isAppInBackground) {
-        const activeAudio = this.musicTracks[this.currentMusicScreen];
-        if (activeAudio && activeAudio.paused) {
-          activeAudio.play().catch(() => {});
+      if (this.shouldPlayFocusMusic && this.musicEnabled && !this.isAppInBackground && this.currentMusicScreen !== 'CHATBOT') {
+        if (this.bgmPlayer) {
+          const desiredSrc = this.musicMap && this.musicMap[this.currentMusicScreen];
+          if (desiredSrc && this.currentBgmSrc !== desiredSrc) {
+            this.currentBgmSrc = desiredSrc;
+            this.bgmPlayer.src = desiredSrc;
+          }
+          if (this.bgmPlayer.paused && this.currentBgmSrc) {
+            this.bgmPlayer.play().catch(() => {});
+          }
         }
       }
     };
+    // iOS Safari ve Android Chrome yalnızca click / touchend olaylarını ses kilidi açma jesti kabul eder
+    document.addEventListener('click', tryResumeFocus, { passive: true });
+    document.addEventListener('touchend', tryResumeFocus, { passive: true });
     document.addEventListener('pointerdown', tryResumeFocus, { passive: true });
     document.addEventListener('keydown', tryResumeFocus, { passive: true });
 
@@ -132,11 +146,10 @@ class SoundEffectsEngine {
 
   pauseMusicForAppBackground() {
     this.isAppInBackground = true;
-    const currentAudio = this.musicTracks[this.currentMusicScreen];
-    if (currentAudio && !currentAudio.paused) {
+    if (this.bgmPlayer && !this.bgmPlayer.paused) {
       this.wasPlayingBeforeBackground = true;
       try {
-        currentAudio.pause();
+        this.bgmPlayer.pause();
       } catch (_) {}
     } else {
       this.wasPlayingBeforeBackground = false;
@@ -146,10 +159,9 @@ class SoundEffectsEngine {
   resumeMusicForAppForeground() {
     this.isAppInBackground = false;
     if (this.currentMusicScreen === 'CHATBOT') return;
-    if (this.wasPlayingBeforeBackground && this.musicEnabled && this.shouldPlayFocusMusic) {
-      const currentAudio = this.musicTracks[this.currentMusicScreen];
-      if (currentAudio && currentAudio.paused) {
-        currentAudio.play().catch(() => {});
+    if (this.wasPlayingBeforeBackground && this.musicEnabled && this.shouldPlayFocusMusic && this.bgmPlayer) {
+      if (this.bgmPlayer.paused && this.currentBgmSrc) {
+        this.bgmPlayer.play().catch(() => {});
       }
     }
     this.wasPlayingBeforeBackground = false;
@@ -162,24 +174,22 @@ class SoundEffectsEngine {
       return;
     }
     this.shouldPlayFocusMusic = true;
-    Object.entries(this.musicTracks).forEach(([key, audio]) => {
-      if (!audio) return;
-      if (key !== this.currentMusicScreen) {
-        try {
-          audio.pause();
-          audio.currentTime = 0;
-        } catch (_) {}
+    if (!this.musicEnabled || !this.bgmPlayer) return;
+
+    const targetSrc = this.musicMap && this.musicMap[this.currentMusicScreen];
+    if (!targetSrc) return;
+
+    try {
+      if (this.currentBgmSrc !== targetSrc) {
+        this.bgmPlayer.pause();
+        this.currentBgmSrc = targetSrc;
+        this.bgmPlayer.src = targetSrc;
+        this.bgmPlayer.currentTime = 0;
       }
-    });
-    if (!this.musicEnabled) return;
-    const targetAudio = this.musicTracks[this.currentMusicScreen];
-    if (targetAudio) {
-      try {
-        if (targetAudio.paused) {
-          targetAudio.play().catch(() => {});
-        }
-      } catch (_) {}
-    }
+      if (this.bgmPlayer.paused) {
+        this.bgmPlayer.play().catch(() => {});
+      }
+    } catch (_) {}
   }
 
   startFocusMusic() {
@@ -192,13 +202,11 @@ class SoundEffectsEngine {
   }
 
   pauseAllMusicTracks() {
-    Object.values(this.musicTracks).forEach(audio => {
-      if (!audio) return;
+    if (this.bgmPlayer) {
       try {
-        audio.pause();
-        audio.currentTime = 0;
+        this.bgmPlayer.pause();
       } catch (_) {}
-    });
+    }
   }
 
   getAudioContext() {
@@ -8568,7 +8576,7 @@ class CengelCrosswordApp {
     const drawerDirGroup = document.getElementById('drawerTranslateDirGroup');
     const drawerDirSelect = document.getElementById('drawerTranslateDirSelect');
     const roleTag = document.querySelector('#chatbotView .chat-profile-role-tag');
-    const infoBannerText = document.querySelector('#chatbotView .chat-welcome-info-card p');
+    const infoBannerText = document.getElementById('chatNoticeText') || document.querySelector('#chatbotView .chat-notice-card .cnc-text');
     const dayDividerSpan = document.querySelector('#chatbotView .chat-day-divider span');
     const input = document.getElementById('chatInputText');
 

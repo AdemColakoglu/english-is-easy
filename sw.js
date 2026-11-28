@@ -1,4 +1,4 @@
-const CACHE_NAME = 'english-is-easy-pwa-v11';
+const CACHE_NAME = 'english-is-easy-pwa-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -7,8 +7,8 @@ const ASSETS = [
   './chatbot-engine.js',
   './app.js',
   './icon.svg',
-  './apple-touch-icon.png',
-  './icon-512.png',
+  './apple-touch-icon.png?v=2',
+  './icon-512.png?v=2',
   './emma-avatar.jpg',
   './manifest.json',
   './sounds/delete.wav',
@@ -37,6 +37,8 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  // iOS Safari ve mobil tarayıcılarda MP3 akışı (Range: bytes=...) doğrudan ağdan geçmelidir
+  if (event.request.headers.get('range') || url.pathname.toLowerCase().endsWith('.mp3')) return;
 
   event.respondWith(
     fetch(event.request)

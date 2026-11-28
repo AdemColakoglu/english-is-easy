@@ -65,8 +65,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  background-color: #0d1117;
+  height: 100%;
+}
+
 body {
   font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  background-color: #0d1117;
   background: radial-gradient(circle at 50% 12%, #18202d 0%, #0d1117 65%, #080a0f 100%);
   background-attachment: fixed;
   color: #f1f5f9;
@@ -8527,9 +8533,26 @@ body.keyboard-open #chatbotView .chat-messages-scroll-area {
 }
 
 /* iOS / iPhone Tam Ekran (Ana Ekrana Ekle - Standalone PWA) Çentik & Safe Area Desteği */
-@media all and (display-mode: standalone) {
+@media (max-width: 768px) {
   body {
-    padding-top: env(safe-area-inset-top, 0px);
+    background-attachment: scroll !important;
+  }
+}
+
+@media all and (display-mode: standalone) {
+  html, body {
+    background-color: #0d1117 !important;
+    height: 100% !important;
+    min-height: 100vh !important;
+    min-height: -webkit-fill-available !important;
+  }
+  #homeView:not(.hidden) {
+    padding-top: calc(4px + env(safe-area-inset-top, 0px)) !important;
+    box-sizing: border-box !important;
+  }
+  .game-screen:not(.hidden) {
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    box-sizing: border-box !important;
   }
 }
 
@@ -8608,6 +8631,24 @@ body.keyboard-open #chatbotView .chat-messages-scroll-area {
 .csd-practice-select:focus {
   border-color: #fbbf24;
   box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25);
+}
+
+/* Masaüstünde Çeviri Pratiği Üst Barı Tek Satırda Kalsın (☰ Alta Kaymasın) */
+@media (min-width: 769px) {
+  #chatbotView.mode-translate > header.chat-header-topbar {
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+  }
+  #chatbotView.mode-translate .chat-header-right {
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+  }
+  #chatbotView.mode-translate .chat-level-selector-wrap {
+    padding: 3px 8px !important;
+  }
+  #chatbotView.mode-translate .chat-level-select {
+    font-size: 0.78rem !important;
+  }
 }
 
 /* Mobilde Çeviri Pratiği Üst Barını Sadeleştir: Konuşma Dili ve Çeviri Yönü Sağ Üst ☰ Menüsünde */
