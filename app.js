@@ -2393,13 +2393,17 @@ class CengelCrosswordApp {
     } else if (targetKey === 'translate') {
       const modeSel = document.getElementById('gpcGameModeSelect');
       const optSel = document.getElementById('gpcGameOptionSelect');
+      const tenseSel = document.getElementById('gpcTranslateTenseSelect');
       const lvl = (modeSel && ['A1', 'A2', 'B1', 'B2'].includes(modeSel.value)) ? modeSel.value : 'A1';
       const dir = (optSel && ['TR_TO_EN', 'EN_TO_TR'].includes(optSel.value)) ? optSel.value : 'TR_TO_EN';
+      const tense = (tenseSel && ['MIXED', 'PAST', 'PRESENT_CONT', 'PRESENT_SIMPLE', 'FUTURE'].includes(tenseSel.value)) ? tenseSel.value : 'MIXED';
       if (this.chatbotEngine) {
         const prevDir = this.chatbotEngine.translateDirection;
+        const prevTense = this.chatbotEngine.translateTense;
         this.chatbotEngine.setTranslateLevel(lvl);
         this.chatbotEngine.setTranslateDirection(dir);
-        if (prevDir !== dir) {
+        this.chatbotEngine.setTranslateTense(tense);
+        if (prevDir !== dir || prevTense !== tense) {
           this.chatbotEngine.translateMessages = [];
         }
       }
@@ -2599,11 +2603,34 @@ class CengelCrosswordApp {
       }
     }
 
-    // Skor ve İstatistikleri Güncelle (Chatbot ve Çeviri Pratiği serbest pratik modudur)
+    // Çeviri Pratiği için 3. seçim alanı: Zaman Kipi (Sadece Çeviri Pratiği kartında görünür)
+    const gpcTenseGroup = document.getElementById('gpcTranslateTenseGroup');
+    const gpcTenseSelect = document.getElementById('gpcTranslateTenseSelect');
+    if (gpcTenseGroup) {
+      gpcTenseGroup.classList.toggle('hidden', gameKey !== 'translate');
+    }
+    if (gpcTenseSelect && gameKey === 'translate') {
+      const curTense = (this.chatbotEngine && this.chatbotEngine.translateTense) || 'MIXED';
+      gpcTenseSelect.value = curTense;
+      gpcTenseSelect.onchange = () => {
+        if (this.chatbotEngine) this.chatbotEngine.setTranslateTense(gpcTenseSelect.value);
+      };
+    }
+
+    // Skor ve İstatistikler Satırı: Serbest pratik modlarında (Çeviri Pratiği & AI Sohbet) gereksiz olduğu için gizle
+    const gpcStatsRow = document.getElementById('gpcStatsRow');
     if (gameKey === 'chatbot' || gameKey === 'translate') {
+      if (gpcStatsRow) {
+        gpcStatsRow.classList.add('hidden');
+        gpcStatsRow.style.setProperty('display', 'none', 'important');
+      }
       if (gpcHigh) gpcHigh.textContent = '-';
       if (gpcSolved) gpcSolved.textContent = 'Serbest';
     } else {
+      if (gpcStatsRow) {
+        gpcStatsRow.classList.remove('hidden');
+        gpcStatsRow.style.removeProperty('display');
+      }
       const stats = this.loadGameStats();
       const gs = stats[gameKey] || {};
       const lb = (this.gameLeaderboards && this.gameLeaderboards[gameKey]) || [];
