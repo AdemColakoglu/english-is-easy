@@ -908,6 +908,17 @@
         </div>
 
         <div class="chat-header-right">
+          <div class="chat-level-selector-wrap hidden" id="chatTranslateTenseWrap" title="Zaman Kipini Değiştir">
+            <label for="chatTranslateTenseSelect" class="chat-level-label">Zaman:</label>
+            <select id="chatTranslateTenseSelect" class="chat-level-select">
+              <option value="MIXED" selected>Karışık</option>
+              <option value="PAST">Geçmiş</option>
+              <option value="PRESENT_CONT">Şimdiki</option>
+              <option value="PRESENT_SIMPLE">Geniş</option>
+              <option value="FUTURE">Gelecek</option>
+            </select>
+          </div>
+
           <div class="chat-level-selector-wrap hidden" id="chatTranslateDirWrap" title="Çeviri Yönünü Değiştir">
             <label for="chatTranslateDirSelect" class="chat-level-label">Yön:</label>
             <select id="chatTranslateDirSelect" class="chat-level-select">
@@ -993,6 +1004,16 @@
                 <select id="drawerTranslateDirSelect" class="csd-practice-select">
                   <option value="TR_TO_EN" selected>🇹🇷 TR ➔ 🇬🇧 EN (Türkçe → İngilizce)</option>
                   <option value="EN_TO_TR">🇬🇧 EN ➔ 🇹🇷 TR (İngilizce → Türkçe)</option>
+                </select>
+              </div>
+              <div class="csd-practice-row hidden" id="drawerTranslateTenseGroup">
+                <label for="drawerTranslateTenseSelect" class="csd-practice-label">⏱️ Zaman Kipi:</label>
+                <select id="drawerTranslateTenseSelect" class="csd-practice-select">
+                  <option value="MIXED" selected>🔀 Karışık Zaman (Tümü)</option>
+                  <option value="PAST">⏪ Geçmiş Zaman (Past)</option>
+                  <option value="PRESENT_CONT">▶️ Şimdiki Zaman (Present Cont.)</option>
+                  <option value="PRESENT_SIMPLE">🔄 Geniş Zaman (Present Simple)</option>
+                  <option value="FUTURE">⏩ Gelecek Zaman (Future)</option>
                 </select>
               </div>
             </div>
