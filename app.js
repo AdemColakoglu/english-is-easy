@@ -639,6 +639,59 @@ class CengelCrosswordApp {
                 parsed.pools.push(defPool);
               }
             });
+
+            // Mevcut kullanıcı oturumlarındaki varsayılan kelime düzeltmelerini ve eksik 16-23 sayılarını tek seferlik uygula
+            if (!parsed.wordsPatchV2) {
+              const fixes = [
+                { oldTr: 'Ginedomuzu', oldEn: 'Guinea Pig', tr: 'Gine domuzu', en: 'Guinea Pig' },
+                { oldTr: 'Hollanda', oldEn: 'Holland', tr: 'Hollanda', en: 'Netherlands' },
+                { oldTr: 'İngiliz', oldEn: 'British', tr: 'Britanyalı', en: 'British' },
+                { oldTr: 'Veznedar', oldEn: 'Treasurer', tr: 'Sayman', en: 'Treasurer' },
+                { oldTr: 'Veteriner', oldEn: 'Veterinary', tr: 'Veteriner', en: 'Veterinarian' },
+                { oldTr: 'Çalmak', oldEn: 'Ring', tr: 'Zil sesi', en: 'Ring' },
+                { oldTr: 'Öğrenmek', oldEn: 'Teach', tr: 'Öğretmek', en: 'Teach' },
+                { oldTr: 'Ağlamak', oldEn: 'Tear', tr: 'Yırtmak', en: 'Tear' },
+                { oldTr: 'Erkek Çocuk', oldEn: 'Son', tr: 'Oğul', en: 'Son' },
+                { oldTr: 'Kız Çocuk', oldEn: 'Daughter', tr: 'Kız Evlat', en: 'Daughter' },
+                { oldTr: 'Mücevherler', oldEn: 'Jewelleries', tr: 'Mücevherler', en: 'Jewels' }
+              ];
+              parsed.pools.forEach(pool => {
+                if (!Array.isArray(pool.words)) return;
+                pool.words.forEach(w => {
+                  const match = fixes.find(f => w.tr === f.oldTr && w.en === f.oldEn);
+                  if (match) {
+                    w.tr = match.tr;
+                    w.en = match.en;
+                  }
+                });
+              });
+              const numPool = parsed.pools.find(p => p.id === 'pool_numbers');
+              if (numPool && Array.isArray(numPool.words)) {
+                const missingNums = [
+                  { tr: 'On altı', en: 'Sixteen' },
+                  { tr: 'On yedi', en: 'Seventeen' },
+                  { tr: 'On sekiz', en: 'Eighteen' },
+                  { tr: 'On dokuz', en: 'Nineteen' },
+                  { tr: 'Yirmi', en: 'Twenty' },
+                  { tr: 'Yirmi bir', en: 'Twenty one' },
+                  { tr: 'Yirmi iki', en: 'Twenty two' },
+                  { tr: 'Yirmi üç', en: 'Twenty three' }
+                ];
+                const insertAfter = numPool.words.findIndex(w => w.en === 'Fifteen');
+                const toInsert = missingNums.filter(m => !numPool.words.some(w => w.en.toLowerCase() === m.en.toLowerCase()));
+                if (toInsert.length > 0) {
+                  if (insertAfter !== -1) {
+                    numPool.words.splice(insertAfter + 1, 0, ...toInsert);
+                  } else {
+                    numPool.words.push(...toInsert);
+                  }
+                }
+              }
+              parsed.wordsPatchV2 = true;
+              try {
+                localStorage.setItem(MULTI_POOLS_KEY, JSON.stringify(parsed));
+              } catch (e) {}
+            }
           }
           this.syncAllWordsPool(parsed);
           return parsed;
