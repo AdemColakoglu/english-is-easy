@@ -190,6 +190,7 @@ class EmmaChatbotEngine {
     this.mode = "CHAT"; // 'CHAT' | 'TRANSLATE'
     this.translateLevel = "A1"; // 'A1' | 'A2' | 'B1' | 'B2'
     this.translateDirection = "TR_TO_EN"; // 'TR_TO_EN' | 'EN_TO_TR'
+    this.translateTense = "MIXED"; // 'MIXED' | 'PAST' | 'PRESENT_CONT' | 'PRESENT_SIMPLE' | 'FUTURE'
     this.ttsEnabled = true;
     this.isTyping = false;
     this.messages = [];
@@ -297,6 +298,23 @@ class EmmaChatbotEngine {
     }
   }
 
+  setTranslateTense(tense) {
+    if (['MIXED', 'PAST', 'PRESENT_CONT', 'PRESENT_SIMPLE', 'FUTURE'].includes(tense)) {
+      this.translateTense = tense;
+    }
+  }
+
+  getTranslateTenseShortLabel(tense = this.translateTense) {
+    const map = {
+      MIXED: 'Karışık',
+      PAST: 'Geçmiş',
+      PRESENT_CONT: 'Şimdiki',
+      PRESENT_SIMPLE: 'Geniş',
+      FUTURE: 'Gelecek'
+    };
+    return map[tense] || 'Karışık';
+  }
+
   getActiveMessages() {
     return this.mode === 'TRANSLATE' ? this.translateMessages : this.messages;
   }
@@ -305,7 +323,64 @@ class EmmaChatbotEngine {
     return this.mode === 'TRANSLATE' ? (this.translateLevel || 'A1') : (this.level || 'A2');
   }
 
-  getTranslateStarterPool(level, dir = 'TR_TO_EN') {
+  getTranslateStarterPool(level, dir = 'TR_TO_EN', tense = 'MIXED') {
+    if (tense && tense !== 'MIXED') {
+      const tenseStartersTr = {
+        PAST: [
+          "Dün bir elma yedim.",
+          "Dün okula gitmedim.",
+          "Dün akşam film izledin mi?",
+          "Dün parkta yürümedin mi?"
+        ],
+        PRESENT_CONT: [
+          "Şimdi su içiyorum.",
+          "Şu an televizyon izlemiyorum.",
+          "Şimdi kitap okuyor musun?",
+          "Şu an beni dinlemiyor musun?"
+        ],
+        PRESENT_SIMPLE: [
+          "Her sabah çay içerim.",
+          "Ben kahve sevmem.",
+          "Sen müzik dinler misin?",
+          "Sen çikolata sevmez misin?"
+        ],
+        FUTURE: [
+          "Yarın okula gideceğim.",
+          "Yarın dışarı çıkmayacağım.",
+          "Akşam bize gelecek misin?",
+          "Yarın bizimle gelmeyecek misin?"
+        ]
+      };
+      const tenseStartersEn = {
+        PAST: [
+          "I ate an apple yesterday.",
+          "I did not go to school yesterday.",
+          "Did you watch a movie last night?",
+          "Didn't you walk in the park yesterday?"
+        ],
+        PRESENT_CONT: [
+          "I am drinking water right now.",
+          "I am not watching TV right now.",
+          "Are you reading a book now?",
+          "Aren't you listening to me right now?"
+        ],
+        PRESENT_SIMPLE: [
+          "I drink tea every morning.",
+          "I do not like coffee.",
+          "Do you listen to music?",
+          "Don't you like chocolate?"
+        ],
+        FUTURE: [
+          "I will go to school tomorrow.",
+          "I will not go out tomorrow.",
+          "Will you come to us this evening?",
+          "Won't you come with us tomorrow?"
+        ]
+      };
+      const map = dir === 'EN_TO_TR' ? tenseStartersEn : tenseStartersTr;
+      if (map[tense]) return map[tense];
+    }
+
     if (dir === 'EN_TO_TR') {
       const enPools = {
         A1: [
@@ -394,7 +469,8 @@ class EmmaChatbotEngine {
   getTranslateInitialGreeting() {
     const lvl = this.translateLevel || 'A1';
     const dir = this.translateDirection || 'TR_TO_EN';
-    const starters = this.getTranslateStarterPool(lvl, dir);
+    const tense = this.translateTense || 'MIXED';
+    const starters = this.getTranslateStarterPool(lvl, dir, tense);
     const available = starters.filter(s => !this.recentTurkishPrompts.includes(s));
     const list = available.length > 0 ? available : starters;
     const picked = list[Math.floor(Math.random() * list.length)];
@@ -483,21 +559,30 @@ class EmmaChatbotEngine {
     const targetPrompt = this.currentTurkishPrompt || (isEnToTr ? "I like apples." : "Ben elma severim.");
     const recentList = this.recentTurkishPrompts.slice(-10).join(" | ");
 
-    // Her turda rastgele farklı bir zaman kipi, cümle türü ve konu seç (aynı kalıbın tekrarını önle)
-    const tenses = [
-      { id: 'past', desc: 'Simple Past Tense (Geçmiş Zaman — e.g. yesterday, went, ate, watched / dün gitti, yedi)' },
-      { id: 'present_cont', desc: 'Present Continuous Tense (Şimdiki Zaman — e.g. right now, is walking, are listening / şimdi yürüyor)' },
-      { id: 'future', desc: 'Future Simple Tense with "will" or "going to" (Gelecek Zaman — e.g. tomorrow, will go / yarın gidecek)' },
-      { id: 'present_simple', desc: 'Present Simple Tense (Geniş Zaman — e.g. every day, drinks, likes / her gün içer, sever)' }
-    ];
-    const filteredTenses = tenses.filter(t => t.id !== this._lastTranslateTenseId);
-    const pickedTense = filteredTenses[Math.floor(Math.random() * filteredTenses.length)] || tenses[0];
+    // Kullanıcının seçtiği zaman kipini uygula (MIXED ise 4 zaman kipi arasında tekrar etmeden dön)
+    const tensesMap = {
+      PAST: { id: 'PAST', desc: 'Simple Past Tense (Geçmiş Zaman — e.g. yesterday, went, ate, did/didn\'t / dün gitti, yedi, -di/-medi)' },
+      PRESENT_CONT: { id: 'PRESENT_CONT', desc: 'Present Continuous Tense (Şimdiki Zaman — e.g. right now, am/is/are + -ing / şu an yapıyor, -iyor/-miyor)' },
+      PRESENT_SIMPLE: { id: 'PRESENT_SIMPLE', desc: 'Present Simple Tense (Geniş Zaman — e.g. every day, do/does/don\'t/doesn\'t / her gün yapar, -r/-mez)' },
+      FUTURE: { id: 'FUTURE', desc: 'Future Simple Tense with "will" / "won\'t" (Gelecek Zaman — e.g. tomorrow, will/won\'t / yarın gidecek, -ecek/-meyecek)' }
+    };
+    const selectedTense = this.translateTense || 'MIXED';
+    let pickedTense;
+    if (selectedTense !== 'MIXED' && tensesMap[selectedTense]) {
+      pickedTense = tensesMap[selectedTense];
+    } else {
+      const allTenses = Object.values(tensesMap);
+      const filteredTenses = allTenses.filter(t => t.id !== this._lastTranslateTenseId);
+      pickedTense = filteredTenses[Math.floor(Math.random() * filteredTenses.length)] || allTenses[0];
+    }
     this._lastTranslateTenseId = pickedTense.id;
 
+    // 4 kalıp: Olumlu, Olumsuz, Olumlu Soru, Olumsuz Soru (eşit olasılıkla, art arda tekrar etmeden)
     const forms = [
-      { id: 'affirmative', desc: 'Affirmative / Positive sentence (Olumlu cümle — MUST end with ".")' },
-      { id: 'negative', desc: 'Negative sentence (Olumsuz cümle — MUST be clearly negative and end with ".")' },
-      { id: 'question', desc: 'Question sentence (Soru cümlesi — MUST be a clear question and MUST end with "?")' }
+      { id: 'affirmative', desc: 'Affirmative / Positive sentence (Olumlu düz cümle — MUST be positive and end with ".", e.g. "Dün okula gittim." / "I went to school yesterday.")' },
+      { id: 'negative', desc: 'Negative sentence (Olumsuz düz cümle — MUST be negative and end with ".", e.g. "Dün okula gitmedim." / "I did not go to school yesterday.")' },
+      { id: 'pos_question', desc: 'Positive Question (Olumlu soru cümlesi — MUST be a positive question ending with "?", e.g. "Dün okula gittin mi?" / "Did you go to school yesterday?")' },
+      { id: 'neg_question', desc: 'Negative Question (Olumsuz soru cümlesi — MUST be a negative question ending with "?", e.g. "Dün okula gitmedin mi?" / "Didn\'t you go to school yesterday?", "Kahve sevmiyor musun?" / "Don\'t you like coffee?", "Yarın gelmeyecek misin?" / "Won\'t you come tomorrow?")' }
     ];
     const filteredForms = forms.filter(f => f.id !== this._lastTranslateFormId);
     const pickedFormObj = filteredForms[Math.floor(Math.random() * filteredForms.length)] || forms[0];
