@@ -78,26 +78,132 @@ class SoundEffectsEngine {
       SCRAMBLE: 'sounds/Starry_Night.mp3'
     };
 
-    // Tek bir yeniden kullanılabilir HTMLAudioElement kullanmak iOS Safari ve Android Chrome'da
-    // ilk dokunuşta kilidi açtıktan sonra tüm oyun geçişlerinde müziğin kesintisiz çalmasını sağlar.
-    try {
-      this.bgmPlayer = new Audio();
-      this.bgmPlayer.loop = true;
-      this.bgmPlayer.volume = 0.35;
-      this.bgmPlayer.preload = 'auto';
-      this.bgmPlayer.playsInline = true;
-      this.bgmPlayer.setAttribute('playsinline', '');
-      this.bgmPlayer.setAttribute('webkit-playsinline', '');
-      this.currentBgmSrc = '';
-    } catch (_) {
-      this.bgmPlayer = null;
+    // Web/PWA (http/https) ortamında Web Audio API (AudioBufferSourceNode) kullan:
+    // HTMLAudioElement yerine Web Audio API kullanmak iOS ve Android kilit ekranında
+    // "Now Playing / Müzik Çalar" çubuğu çıkmasını %100 engeller!
+    this.useWebAudioBgm = (typeof location !== 'undefined' && location.protocol !== 'file:');
+    this.bgmBuffers = {};
+    this.bgmFetching = {};
+    this.bgmSourceNode = null;
+    this.bgmGainNode = null;
+    this.currentBgmScreenPlaying = null;
+    this.bgmPlayToken = 0;
+
+    if (!this.useWebAudioBgm) {
+      // Android APK (file://) için yerleşik HTMLAudioElement kullan
+      try {
+        this.bgmPlayer = new Audio();
+        this.bgmPlayer.loop = true;
+        this.bgmPlayer.volume = 0.35;
+        this.bgmPlayer.preload = 'auto';
+        this.currentBgmSrc = '';
+      } catch (_) {
+        this.bgmPlayer = null;
+      }
     }
+
+    this.clearOsMediaSession();
+  }
+
+  clearOsMediaSession() {
+    try {
+      if (typeof navigator !== 'undefined' && 'mediaSession' in navigator && navigator.mediaSession) {
+        navigator.mediaSession.metadata = null;
+        navigator.mediaSession.playbackState = 'none';
+      }
+    } catch (_) {}
+  }
+
+  stopWebAudioBgmNode() {
+    if (this.bgmSourceNode) {
+      try {
+        this.bgmSourceNode.onended = null;
+        this.bgmSourceNode.stop();
+        this.bgmSourceNode.disconnect();
+      } catch (_) {}
+      this.bgmSourceNode = null;
+    }
+    this.currentBgmScreenPlaying = null;
+  }
+
+  async playWebAudioBgm(screenKey) {
+    if (!this.musicEnabled || this.isAppInBackground || screenKey === 'CHATBOT') return;
+    const src = this.musicMap && this.musicMap[screenKey];
+    if (!src) return;
+
+    const ctx = this.getAudioContext();
+    if (!ctx) return;
+
+    if (this.currentBgmScreenPlaying === screenKey && this.bgmSourceNode) {
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      return;
+    }
+
+    const myToken = ++this.bgmPlayToken;
+
+    try {
+      if (ctx.state === 'suspended') {
+        await ctx.resume().catch(() => {});
+      }
+      if (myToken !== this.bgmPlayToken || !this.musicEnabled || this.isAppInBackground || this.currentMusicScreen !== screenKey) {
+        return;
+      }
+
+      let buffer = this.bgmBuffers[screenKey];
+      if (!buffer) {
+        if (!this.bgmFetching[screenKey]) {
+          this.bgmFetching[screenKey] = fetch(src)
+            .then(r => (r.ok ? r.arrayBuffer() : null))
+            .then(arr => (arr ? ctx.decodeAudioData(arr) : null))
+            .then(decoded => {
+              if (decoded) this.bgmBuffers[screenKey] = decoded;
+              delete this.bgmFetching[screenKey];
+              return decoded;
+            })
+            .catch(() => {
+              delete this.bgmFetching[screenKey];
+              return null;
+            });
+        }
+        buffer = await this.bgmFetching[screenKey];
+      }
+
+      if (!buffer || myToken !== this.bgmPlayToken || !this.musicEnabled || this.isAppInBackground || this.currentMusicScreen !== screenKey) {
+        return;
+      }
+
+      this.stopWebAudioBgmNode();
+      if (!this.bgmGainNode) {
+        this.bgmGainNode = ctx.createGain();
+        this.bgmGainNode.gain.value = 0.35;
+        this.bgmGainNode.connect(ctx.destination);
+      }
+
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(this.bgmGainNode);
+      source.start(0);
+      this.bgmSourceNode = source;
+      this.currentBgmScreenPlaying = screenKey;
+      this.clearOsMediaSession();
+    } catch (_) {}
   }
 
   initFocusMusicUnlock() {
     const tryResumeFocus = () => {
       if (this.shouldPlayFocusMusic && this.musicEnabled && !this.isAppInBackground && this.currentMusicScreen !== 'CHATBOT') {
-        if (this.bgmPlayer) {
+        if (this.useWebAudioBgm) {
+          const ctx = this.getAudioContext();
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          if (!this.bgmSourceNode || this.currentBgmScreenPlaying !== this.currentMusicScreen) {
+            this.playWebAudioBgm(this.currentMusicScreen);
+          }
+        } else if (this.bgmPlayer) {
           const desiredSrc = this.musicMap && this.musicMap[this.currentMusicScreen];
           if (desiredSrc && this.currentBgmSrc !== desiredSrc) {
             this.currentBgmSrc = desiredSrc;
@@ -109,13 +215,11 @@ class SoundEffectsEngine {
         }
       }
     };
-    // iOS Safari ve Android Chrome yalnızca click / touchend olaylarını ses kilidi açma jesti kabul eder
     document.addEventListener('click', tryResumeFocus, { passive: true });
     document.addEventListener('touchend', tryResumeFocus, { passive: true });
     document.addEventListener('pointerdown', tryResumeFocus, { passive: true });
     document.addEventListener('keydown', tryResumeFocus, { passive: true });
 
-    // Mobil ve masaüstünde ekran kilitlendiğinde, simge durumuna küçültüldüğünde veya arka plana atıldığında müziği durdur/devam ettir
     const onAppBackground = () => {
       this.pauseMusicForAppBackground();
     };
@@ -146,6 +250,19 @@ class SoundEffectsEngine {
 
   pauseMusicForAppBackground() {
     this.isAppInBackground = true;
+    this.clearOsMediaSession();
+    if (this.useWebAudioBgm) {
+      if (this.bgmSourceNode || (this.audioCtx && this.audioCtx.state === 'running')) {
+        this.wasPlayingBeforeBackground = Boolean(this.musicEnabled && this.shouldPlayFocusMusic);
+        if (this.audioCtx && this.audioCtx.state === 'running') {
+          this.audioCtx.suspend().catch(() => {});
+        }
+      } else {
+        this.wasPlayingBeforeBackground = false;
+      }
+      return;
+    }
+
     if (this.bgmPlayer && !this.bgmPlayer.paused) {
       this.wasPlayingBeforeBackground = true;
       try {
@@ -159,8 +276,15 @@ class SoundEffectsEngine {
   resumeMusicForAppForeground() {
     this.isAppInBackground = false;
     if (this.currentMusicScreen === 'CHATBOT') return;
-    if (this.wasPlayingBeforeBackground && this.musicEnabled && this.shouldPlayFocusMusic && this.bgmPlayer) {
-      if (this.bgmPlayer.paused && this.currentBgmSrc) {
+    if (this.wasPlayingBeforeBackground && this.musicEnabled && this.shouldPlayFocusMusic) {
+      if (this.useWebAudioBgm) {
+        if (this.audioCtx && this.audioCtx.state === 'suspended') {
+          this.audioCtx.resume().catch(() => {});
+        }
+        if (!this.bgmSourceNode) {
+          this.playWebAudioBgm(this.currentMusicScreen);
+        }
+      } else if (this.bgmPlayer && this.bgmPlayer.paused && this.currentBgmSrc) {
         this.bgmPlayer.play().catch(() => {});
       }
     }
@@ -174,8 +298,14 @@ class SoundEffectsEngine {
       return;
     }
     this.shouldPlayFocusMusic = true;
-    if (!this.musicEnabled || !this.bgmPlayer) return;
+    if (!this.musicEnabled) return;
 
+    if (this.useWebAudioBgm) {
+      this.playWebAudioBgm(this.currentMusicScreen);
+      return;
+    }
+
+    if (!this.bgmPlayer) return;
     const targetSrc = this.musicMap && this.musicMap[this.currentMusicScreen];
     if (!targetSrc) return;
 
@@ -202,6 +332,12 @@ class SoundEffectsEngine {
   }
 
   pauseAllMusicTracks() {
+    this.bgmPlayToken++;
+    if (this.useWebAudioBgm) {
+      this.stopWebAudioBgmNode();
+      this.clearOsMediaSession();
+      return;
+    }
     if (this.bgmPlayer) {
       try {
         this.bgmPlayer.pause();
