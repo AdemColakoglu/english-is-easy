@@ -8703,14 +8703,20 @@ class CengelCrosswordApp {
 
     const lvl = this.chatbotEngine ? this.chatbotEngine.getActiveLevel() : (isTranslate ? 'A1' : 'A2');
     const dir = (this.chatbotEngine && this.chatbotEngine.translateDirection) || 'TR_TO_EN';
+    const tense = (this.chatbotEngine && this.chatbotEngine.translateTense) || 'MIXED';
+    const tenseLabel = this.chatbotEngine ? this.chatbotEngine.getTranslateTenseShortLabel(tense) : 'Karışık';
     const isEnToTr = isTranslate && dir === 'EN_TO_TR';
     const levelDisplay = document.getElementById('chatLevelDisplay');
     const levelSelect = document.getElementById('chatLevelSelect');
     const dirWrap = document.getElementById('chatTranslateDirWrap');
     const dirSelect = document.getElementById('chatTranslateDirSelect');
+    const tenseWrap = document.getElementById('chatTranslateTenseWrap');
+    const tenseSelect = document.getElementById('chatTranslateTenseSelect');
     const drawerLevelSelect = document.getElementById('drawerChatLevelSelect');
     const drawerDirGroup = document.getElementById('drawerTranslateDirGroup');
     const drawerDirSelect = document.getElementById('drawerTranslateDirSelect');
+    const drawerTenseGroup = document.getElementById('drawerTranslateTenseGroup');
+    const drawerTenseSelect = document.getElementById('drawerTranslateTenseSelect');
     const roleTag = document.querySelector('#chatbotView .chat-profile-role-tag');
     const infoBannerText = document.getElementById('chatNoticeText') || document.querySelector('#chatbotView .chat-notice-card .cnc-text');
     const dayDividerSpan = document.querySelector('#chatbotView .chat-day-divider span');
@@ -8721,13 +8727,17 @@ class CengelCrosswordApp {
     }
     if (dirWrap) dirWrap.classList.toggle('hidden', !isTranslate);
     if (dirSelect) dirSelect.value = dir;
+    if (tenseWrap) tenseWrap.classList.toggle('hidden', !isTranslate);
+    if (tenseSelect) tenseSelect.value = tense;
     if (drawerLevelSelect) drawerLevelSelect.value = lvl;
     if (drawerDirGroup) drawerDirGroup.classList.toggle('hidden', !isTranslate);
     if (drawerDirSelect) drawerDirSelect.value = dir;
+    if (drawerTenseGroup) drawerTenseGroup.classList.toggle('hidden', !isTranslate);
+    if (drawerTenseSelect) drawerTenseSelect.value = tense;
     if (roleTag) roleTag.textContent = isTranslate ? 'Çeviri Pratiği' : 'AI Eğitmen';
     if (levelDisplay) {
       levelDisplay.textContent = isTranslate
-        ? `${lvl} • ${isEnToTr ? 'EN ➔ TR' : 'TR ➔ EN'}`
+        ? `${lvl} • ${isEnToTr ? 'EN ➔ TR' : 'TR ➔ EN'} • ${tenseLabel}`
         : `${lvl} İngilizce`;
     }
     if (levelSelect) levelSelect.value = lvl;
@@ -8822,6 +8832,26 @@ class CengelCrosswordApp {
       btnSpeakLast.addEventListener('click', () => {
         this.speakLastChatMessage();
       });
+    }
+
+    const applyTenseChange = (newTense) => {
+      if (this.chatbotEngine) {
+        this.chatbotEngine.setTranslateTense(newTense);
+        this.chatbotEngine.translateMessages = [];
+      }
+      this.initChatbotView('TRANSLATE');
+      this.sfx.playType();
+      const lbl = this.chatbotEngine ? this.chatbotEngine.getTranslateTenseShortLabel(newTense) : newTense;
+      this.showFloatingToast(`⏱️ Zaman kipi: ${lbl} Zaman`, 'success');
+    };
+
+    const tenseSelect = document.getElementById('chatTranslateTenseSelect');
+    if (tenseSelect) {
+      tenseSelect.addEventListener('change', () => applyTenseChange(tenseSelect.value));
+    }
+    const drawerTenseSelect = document.getElementById('drawerTranslateTenseSelect');
+    if (drawerTenseSelect) {
+      drawerTenseSelect.addEventListener('change', () => applyTenseChange(drawerTenseSelect.value));
     }
 
     const applyDirectionChange = (newDir) => {
