@@ -8545,6 +8545,25 @@ body.keyboard-open #chatbotView .chat-messages-scroll-area {
     height: 100% !important;
     min-height: 100vh !important;
     min-height: -webkit-fill-available !important;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* iOS Standalone (Ana Ekran) modunda çoklu backdrop-filter katmanlarının oluşturduğu hafif bulanıklığı önle */
+  .home-modern-header,
+  .home-bottom-nav,
+  .topbar,
+  .game-profile-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .home-modern-header {
+    background: #101622 !important;
+  }
+  .home-bottom-nav {
+    background: #0c1017 !important;
+  }
+  .game-profile-card {
+    background: #121821 !important;
   }
   #homeView:not(.hidden) {
     padding-top: calc(4px + env(safe-area-inset-top, 0px)) !important;
