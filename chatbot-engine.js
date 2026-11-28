@@ -327,54 +327,70 @@ class EmmaChatbotEngine {
     if (tense && tense !== 'MIXED') {
       const tenseStartersTr = {
         PAST: [
-          "Dün bir elma yedim.",
-          "Dün okula gitmedim.",
-          "Dün akşam film izledin mi?",
-          "Dün parkta yürümedin mi?"
+          "Dün okuldan sonra bir elma yedim.",
+          "Dün akşam dışarı çıkmadım.",
+          "Dün gece saat kaçta uyudun?",
+          "Dün ne tür bir film izledin?",
+          "Dün parkta yürümedin mi?",
+          "Geçen hafta nereye gittiniz?"
         ],
         PRESENT_CONT: [
-          "Şimdi su içiyorum.",
+          "Şu anda su içiyorum.",
           "Şu an televizyon izlemiyorum.",
-          "Şimdi kitap okuyor musun?",
-          "Şu an beni dinlemiyor musun?"
+          "Şu anda ne yapıyorsun?",
+          "Bu akşam ne tür bir yemek pişiriyorsun?",
+          "Şimdi beni dinlemiyor musun?",
+          "Bu akşam arkadaşlarınla nereye gidiyorsun?"
         ],
         PRESENT_SIMPLE: [
-          "Her sabah çay içerim.",
-          "Ben kahve sevmem.",
-          "Sen müzik dinler misin?",
-          "Sen çikolata sevmez misin?"
+          "Her zaman sabahları çay içerim.",
+          "Genellikle kahve içmem.",
+          "Genel olarak ne tür müzik dinlersin?",
+          "Bazen hafta sonları nasıl vakit geçirirsin?",
+          "Hiç sebze yemez misin?",
+          "Okuldan sonra saat kaçta eve dönersin?"
         ],
         FUTURE: [
-          "Yarın okula gideceğim.",
-          "Yarın dışarı çıkmayacağım.",
-          "Akşam bize gelecek misin?",
-          "Yarın bizimle gelmeyecek misin?"
+          "Gelecek hafta yeni bir kursa başlayacağım.",
+          "Bu akşam dışarı çıkmayacağım.",
+          "Yarın akşam yemeğinden sonra ne yapacaksın?",
+          "Gelecek yaz nereye gideceksin?",
+          "Bu akşam bizimle gelmeyecek misin?",
+          "Yarın saat kaçta buluşacağız?"
         ]
       };
       const tenseStartersEn = {
         PAST: [
-          "I ate an apple yesterday.",
-          "I did not go to school yesterday.",
-          "Did you watch a movie last night?",
-          "Didn't you walk in the park yesterday?"
+          "I ate an apple after school yesterday.",
+          "I did not go out last night.",
+          "What time did you sleep last night?",
+          "What kind of movie did you watch yesterday?",
+          "Didn't you walk in the park yesterday?",
+          "Where did you go last week?"
         ],
         PRESENT_CONT: [
-          "I am drinking water right now.",
+          "I am drinking water at the moment.",
           "I am not watching TV right now.",
-          "Are you reading a book now?",
-          "Aren't you listening to me right now?"
+          "What are you doing right now?",
+          "What kind of food are you cooking this evening?",
+          "Aren't you listening to me now?",
+          "Where are you going with your friends this evening?"
         ],
         PRESENT_SIMPLE: [
-          "I drink tea every morning.",
-          "I do not like coffee.",
-          "Do you listen to music?",
-          "Don't you like chocolate?"
+          "I always drink tea in the morning.",
+          "I do not usually drink coffee.",
+          "What kind of music do you generally listen to?",
+          "How do you sometimes spend your weekends?",
+          "Don't you ever eat vegetables?",
+          "What time do you come home after school?"
         ],
         FUTURE: [
-          "I will go to school tomorrow.",
-          "I will not go out tomorrow.",
-          "Will you come to us this evening?",
-          "Won't you come with us tomorrow?"
+          "I will start a new course next week.",
+          "I will not go out this evening.",
+          "What will you do after dinner tomorrow?",
+          "Where will you go next summer?",
+          "Won't you come with us this evening?",
+          "What time will we meet tomorrow?"
         ]
       };
       const map = dir === 'EN_TO_TR' ? tenseStartersEn : tenseStartersTr;
@@ -384,41 +400,41 @@ class EmmaChatbotEngine {
     if (dir === 'EN_TO_TR') {
       const enPools = {
         A1: [
-          "I ate an apple yesterday.",
-          "She is drinking water now.",
-          "Will you go to school tomorrow?",
-          "I do not like coffee.",
-          "Did you watch TV last night?",
-          "The dog is running in the park.",
-          "He will not come today.",
-          "Do you have a cat?",
-          "My mother is cooking dinner.",
-          "Where do you live?",
-          "We read books every day.",
-          "I did not go out yesterday."
+          "I always drink tea in the morning.",
+          "She is drinking water right now.",
+          "What time will you go to school tomorrow?",
+          "I never drink coffee at night.",
+          "Where did you go after school yesterday?",
+          "He is reading a book at the moment.",
+          "We will meet this evening.",
+          "What kind of music do you like?",
+          "How do you usually go to work?",
+          "She sometimes cooks dinner after work.",
+          "When will you visit us next week?",
+          "I did not go out last night."
         ],
         A2: [
-          "I went to school by bus yesterday.",
-          "Did you finish your homework last night?",
-          "I am preparing breakfast in the kitchen.",
-          "She did not wake up early on Sunday.",
-          "We will go to the cinema tomorrow.",
-          "Are you going to buy a new phone?",
-          "I do not watch television in my free time.",
-          "Which book are you reading right now?"
+          "I usually go to school by bus every morning.",
+          "What time did you finish your homework last night?",
+          "I am preparing breakfast in the kitchen right now.",
+          "What type of books do you generally read?",
+          "We will go to the cinema this evening.",
+          "Where are you going after work today?",
+          "I rarely watch television in the evenings.",
+          "What kind of movies do you like watching?"
         ],
         B1: [
-          "I practice English every day to improve my speaking.",
-          "We did not go outside because it was raining heavily.",
-          "Will you visit a new city next summer?",
-          "Did you read the book that your friend recommended?",
-          "I am studying hard to get a good grade on the exam."
+          "I generally practice English after work to improve my speaking.",
+          "Why didn't you go outside with your friends last night?",
+          "Where will you travel next summer with your family?",
+          "What kind of music do you usually listen to while studying?",
+          "I am studying hard at the moment to get a good grade."
         ],
         B2: [
-          "If you practice regularly, you will speak fluently in a short time.",
-          "Because the meeting was postponed, we did not have to finish the report today.",
-          "Will you join an international training program next year?",
-          "We are currently working intensively on a brand-new project."
+          "If you always practice regularly, you will speak fluently next year.",
+          "What type of projects are you currently working on at the moment?",
+          "When will you attend the international conference next month?",
+          "We rarely postpone meetings, so we finished the report after lunch."
         ]
       };
       return enPools[level] || enPools.A1;
@@ -426,41 +442,41 @@ class EmmaChatbotEngine {
 
     const pools = {
       A1: [
-        "Dün bir elma yedim.",
-        "Şimdi su içiyorum.",
-        "Yarın okula gideceğim.",
-        "Sen kahve sever misin?",
-        "Ben çay içmiyorum.",
-        "Dün okula gittin mi?",
-        "Yarın parka gitmeyeceğim.",
-        "Annem şimdi yemek pişiriyor.",
-        "Dün dışarı çıkmadım.",
-        "Akşam film izleyecek misin?",
-        "Köpek bahçede koşuyor.",
-        "Sen nerede yaşıyorsun?"
+        "Sabahları her zaman çay içerim.",
+        "Şu anda su içiyorum.",
+        "Yarın saat kaçta okula gideceksin?",
+        "Gece asla kahve içmem.",
+        "Dün okuldan sonra nereye gittin?",
+        "O şu an bir kitap okuyor.",
+        "Bu akşam buluşacağız.",
+        "Ne tür müzik seversin?",
+        "İşe genellikle nasıl gidersin?",
+        "O bazen işten sonra akşam yemeği pişirir.",
+        "Gelecek hafta bizi ne zaman ziyaret edeceksin?",
+        "Dün gece dışarı çıkmadım."
       ],
       A2: [
-        "Dün okula otobüsle gittim.",
-        "Dün akşam filmi izledin mi?",
-        "Şimdi mutfakta kahvaltı hazırlıyorum.",
-        "Hafta sonu erken uyanmadım.",
-        "Yarın arkadaşlarımla sinemaya gideceğiz.",
-        "Yarın toplantıya katılacak mısın?",
-        "Boş zamanlarımda televizyon izlemiyorum.",
-        "Şu anda hangi kitabı okuyorsun?"
+        "Her sabah okula genellikle otobüsle giderim.",
+        "Dün gece ödevini saat kaçta bitirdin?",
+        "Şu anda mutfakta kahvaltı hazırlıyorum.",
+        "Genel olarak ne çeşit kitaplar okursun?",
+        "Bu akşam arkadaşlarımla sinemaya gideceğiz.",
+        "Bugün işten sonra nereye gidiyorsun?",
+        "Akşamları nadiren televizyon izlerim.",
+        "Ne tür filmler izlemeyi seversin?"
       ],
       B1: [
-        "İngilizce öğrenmek için her gün düzenli pratik yapıyorum.",
-        "Dün akşam yağmur yağdığı için dışarı çıkmadık.",
-        "Gelecek yaz yeni bir şehir keşfedecek misin?",
-        "Sınavdan iyi bir not almak için çok çalışıyorum.",
-        "Arkadaşının tavsiye ettiği kitabı okudun mu?"
+        "Konuşmamı geliştirmek için işten sonra genellikle İngilizce pratik yaparım.",
+        "Dün gece arkadaşlarınla neden dışarı çıkmadın?",
+        "Gelecek yaz ailenle nereye seyahat edeceksin?",
+        "Ders çalışırken genellikle ne tür müzik dinlersin?",
+        "Sınavdan iyi bir not almak için şu anda çok çalışıyorum."
       ],
       B2: [
-        "Düzenli pratik yaparsan kısa sürede akıcı konuşabileceksin.",
-        "Toplantı ertelendiği için raporu bugün bitirmek zorunda kalmadık.",
-        "Gelecek yıl yurt dışında bir eğitim programına katılacak mısın?",
-        "Şu anda yeni bir proje üzerinde yoğun bir şekilde çalışıyoruz."
+        "Her zaman düzenli pratik yaparsan gelecek yıl akıcı konuşabileceksin.",
+        "Şu anda ne çeşit projeler üzerinde çalışıyorsun?",
+        "Gelecek ay uluslararası konferansa ne zaman katılacaksın?",
+        "Toplantıları nadiren erteleriz, bu yüzden raporu öğle yemeğinden sonra bitirdik."
       ]
     };
     return pools[level] || pools.A1;
@@ -579,15 +595,129 @@ class EmmaChatbotEngine {
 
     // 4 kalıp: Olumlu, Olumsuz, Olumlu Soru, Olumsuz Soru (eşit olasılıkla, art arda tekrar etmeden)
     const forms = [
-      { id: 'affirmative', desc: 'Affirmative / Positive sentence (Olumlu düz cümle — MUST be positive and end with ".", e.g. "Dün okula gittim." / "I went to school yesterday.")' },
-      { id: 'negative', desc: 'Negative sentence (Olumsuz düz cümle — MUST be negative and end with ".", e.g. "Dün okula gitmedim." / "I did not go to school yesterday.")' },
-      { id: 'pos_question', desc: 'Positive Question (Olumlu soru cümlesi — MUST be a positive question ending with "?", e.g. "Dün okula gittin mi?" / "Did you go to school yesterday?")' },
-      { id: 'neg_question', desc: 'Negative Question (Olumsuz soru cümlesi — MUST be a negative question ending with "?", e.g. "Dün okula gitmedin mi?" / "Didn\'t you go to school yesterday?", "Kahve sevmiyor musun?" / "Don\'t you like coffee?", "Yarın gelmeyecek misin?" / "Won\'t you come tomorrow?")' }
+      { id: 'affirmative', desc: 'Affirmative / Positive sentence (Olumlu düz cümle — MUST be positive and end with ".", e.g. "Dün okuldan sonra eve gittim." / "I went home after school yesterday.")' },
+      { id: 'negative', desc: 'Negative sentence (Olumsuz düz cümle — MUST be negative and end with ".", e.g. "Bu akşam dışarı çıkmayacağım." / "I will not go out this evening.")' },
+      { id: 'pos_question', desc: 'Positive Question (Olumlu soru cümlesi — MUST be a positive question ending with "?", either Yes/No or Wh-question like What/When/What time/Where/How/What kind of/What type of)' },
+      { id: 'neg_question', desc: 'Negative Question (Olumsuz soru cümlesi — MUST be a negative question ending with "?", e.g. "Dün okula gitmedin mi?" / "Didn\'t you go to school yesterday?", "Neden şu an çalışmıyorsun?" / "Why aren\'t you working right now?", "Bu akşam gelmeyecek misin?" / "Won\'t you come this evening?")' }
     ];
     const filteredForms = forms.filter(f => f.id !== this._lastTranslateFormId);
     const pickedFormObj = filteredForms[Math.floor(Math.random() * filteredForms.length)] || forms[0];
     this._lastTranslateFormId = pickedFormObj.id;
     const pickedForm = pickedFormObj.desc;
+
+    // Zaman ifadeleri, sıklık zarfları ve soru kalıpları için bağlama uygun akıllı ipucu seç
+    const timeExpressionsByTense = {
+      PAST: [
+        'yesterday / dün',
+        'last night / dün gece',
+        'last week / geçen hafta',
+        'after school / okuldan sonra',
+        'after dinner / akşam yemeğinden sonra',
+        'after work / işten sonra'
+      ],
+      PRESENT_CONT: [
+        'now / şimdi',
+        'right now / şu anda',
+        'at the moment / şu anda (tam şu an)',
+        'this evening / bu akşam',
+        'tonight / bu gece'
+      ],
+      PRESENT_SIMPLE: [
+        'every day / her gün',
+        'every morning / her sabah',
+        'after work / işten sonra',
+        'after school / okuldan sonra',
+        'on weekends / hafta sonları'
+      ],
+      FUTURE: [
+        'tomorrow / yarın',
+        'next week / gelecek hafta',
+        'next month / gelecek ay',
+        'next summer / gelecek yaz',
+        'this evening / bu akşam',
+        'after work / işten sonra',
+        'after dinner / akşam yemeğinden sonra'
+      ]
+    };
+    const frequencyAdverbs = [
+      'always / her zaman',
+      'usually / genellikle',
+      'generally / genel olarak',
+      'sometimes / bazen',
+      'often / sık sık',
+      'rarely / nadiren',
+      'never / asla (hiç)'
+    ];
+    const basicWhQuestions = [
+      'What ...? / Ne ...?',
+      'When ...? / Ne zaman ...?',
+      'What time ...? / Saat kaçta ...?',
+      'Where ...? / Nerede / Nereye ...?',
+      'How ...? / Nasıl ...?'
+    ];
+    const kindTypeQuestions = [
+      'What kind of ...? / Ne tür ...?',
+      'What type of ...? / Ne çeşit ...?'
+    ];
+
+    const pickNonRepeating = (arr, lastKey) => {
+      const filtered = arr.filter(x => x !== lastKey);
+      return filtered[Math.floor(Math.random() * filtered.length)] || arr[0];
+    };
+
+    const grammarCues = [];
+    const tenseTimes = timeExpressionsByTense[pickedTense.id] || timeExpressionsByTense.PRESENT_SIMPLE;
+    const pickedTimeExpr = pickNonRepeating(tenseTimes, this._lastTranslateTimeExpr);
+    this._lastTranslateTimeExpr = pickedTimeExpr;
+
+    // Soru cümlelerinde temel soru kalıplarını ve what kind of / what type of ifadelerini doğal olarak dağıt
+    if (pickedFormObj.id === 'pos_question') {
+      const r = Math.random();
+      if (r < 0.45) {
+        const wh = pickNonRepeating(basicWhQuestions, this._lastTranslateWh);
+        this._lastTranslateWh = wh;
+        grammarCues.push(`Use a Wh-question starting with: ${wh}`);
+      } else if (r < 0.68) {
+        const kt = pickNonRepeating(kindTypeQuestions, this._lastTranslateWh);
+        this._lastTranslateWh = kt;
+        grammarCues.push(`Use a question with: ${kt} (e.g. "What kind of music...", "What type of movies...")`);
+      } else {
+        grammarCues.push('Use a natural Yes/No question (e.g. Do/Does/Did/Are/Is/Will...)');
+      }
+    } else if (pickedFormObj.id === 'neg_question') {
+      if (Math.random() < 0.40) {
+        grammarCues.push('Use a negative "Why" question (e.g. "Why didn\'t...?", "Why aren\'t...?", "Why don\'t...?", "Why won\'t...?" / "Neden ...-mıyorsun / -medin / -meyeceksin?")');
+      } else {
+        grammarCues.push('Use a negative Yes/No question (e.g. "Didn\'t you...?", "Aren\'t you...?", "Don\'t you...?", "Won\'t you...?")');
+      }
+    }
+
+    // Sıklık zarfı veya zaman ifadesi ekle (zamana uygun olacak şekilde)
+    if (pickedTense.id === 'PRESENT_SIMPLE') {
+      if (Math.random() < 0.65) {
+        const advPool = pickedFormObj.id === 'negative' || pickedFormObj.id === 'neg_question'
+          ? frequencyAdverbs.filter(a => !a.startsWith('never') && !a.startsWith('rarely'))
+          : frequencyAdverbs;
+        const adv = pickNonRepeating(advPool, this._lastTranslateAdv);
+        this._lastTranslateAdv = adv;
+        grammarCues.push(`Naturally include the frequency adverb: ${adv} (Note: if using "never", use an affirmative verb in English like "I never drink..." so there is no double negative).`);
+      } else {
+        grammarCues.push(`Naturally include the time expression: ${pickedTimeExpr}`);
+      }
+    } else if (pickedTense.id === 'PRESENT_CONT' || pickedTense.id === 'FUTURE') {
+      if (Math.random() < 0.80) {
+        grammarCues.push(`Naturally include the time expression: ${pickedTimeExpr}`);
+      }
+    } else if (pickedTense.id === 'PAST') {
+      if (Math.random() < 0.75) {
+        grammarCues.push(`Naturally include the time expression: ${pickedTimeExpr}`);
+      } else if (pickedFormObj.id === 'affirmative') {
+        const adv = pickNonRepeating(frequencyAdverbs, this._lastTranslateAdv);
+        this._lastTranslateAdv = adv;
+        grammarCues.push(`Naturally include the frequency adverb for a past habit: ${adv}`);
+      }
+    }
+    const grammarCueText = grammarCues.join('\n');
 
     const topics = [
       'food & drinks', 'daily routine', 'family & friends', 'weather & nature',
@@ -596,11 +726,11 @@ class EmmaChatbotEngine {
     const pickedTopic = topics[Math.floor(Math.random() * topics.length)];
 
     const levelGuide = lvl === 'A1'
-      ? 'A1 (Absolute Beginner): 3 to 6 very simple, everyday words. Short, clear, encouraging!'
+      ? 'A1 (Absolute Beginner): 4 to 8 very simple, everyday words. Short, clear, encouraging!'
       : lvl === 'A2'
-        ? 'A2 (Elementary): 5 to 8 simple everyday words.'
+        ? 'A2 (Elementary): 6 to 10 simple everyday words.'
         : lvl === 'B1'
-          ? 'B1 (Intermediate): 7 to 12 natural words.'
+          ? 'B1 (Intermediate): 8 to 13 natural words.'
           : 'B2 (Upper-Intermediate): 10 to 16 natural words with rich grammar.';
 
     const systemPrompt = isEnToTr
@@ -615,15 +745,15 @@ Return ONLY valid JSON with these exact 4 keys:
 }
 Rules:
 1. Evaluate the student's Turkish translation of the given English sentence carefully:
-   - Check meaning accuracy, tense match (past/present/future), affirmative/negative/question match, and Turkish spelling/grammar.
+   - Check meaning accuracy, tense match (past/present/future), affirmative/negative/question match, time expressions, frequency adverbs, question words (what/when/what time/where/how/what kind of/what type of), and Turkish spelling/grammar.
    - Accept natural equivalent Turkish translations (e.g. with or without explicit subject pronoun "Ben/Sen"). Ignore minor punctuation/capitalization differences.
 2. If isCorrect is true:
    - feedbackTr: Congratulate warmly in 1 short Turkish sentence (e.g. "Tebrikler! Cümleyi doğru ve akıcı şekilde Türkçeye çevirdin.").
 3. If isCorrect is false:
-   - feedbackTr: Clearly and kindly explain EVERY mistake in Turkish (wrong word meaning, wrong tense, missed negative/question form, spelling error, etc.) in 1 to 3 concise sentences.
+   - feedbackTr: Clearly and kindly explain EVERY mistake in Turkish (wrong word meaning, wrong tense, missed negative/question form, missing time expression/adverb, spelling error, etc.) in 1 to 3 concise sentences.
 4. correctTranslation: Provide the natural, accurate TURKISH translation of the given English sentence.
 5. nextSentence: Generate ONE brand-new, natural, encouraging ENGLISH sentence for ${levelGuide}.
-   - STRICTLY follow the Required Tense, Required Form, and Topic given in the prompt!
+   - STRICTLY follow the Required Tense, Required Form, Grammar Focus, and Topic given in the prompt!
    - NEVER repeat the same template (e.g. DO NOT repeat "This is a [color] [noun]"). Use action verbs and varied subjects (I, You, He, She, We, They, My mom, etc.).
    - It MUST NOT be in the recent list.`
       : `You are Emma, a warm, encouraging Turkish-speaking English tutor.
@@ -638,16 +768,16 @@ Return ONLY valid JSON with these exact 4 keys:
 Rules:
 1. Evaluate the student's English translation of the Turkish sentence carefully:
    - Check spelling mistakes (e.g. "aple" instead of "apple").
-   - Check word order & verb placement mistakes.
-   - Check tense, subject-verb agreement, articles (a/an/the), prepositions, and meaning.
-   - Accept natural equivalent English translations. Ignore minor punctuation or capitalization differences.
+   - Check word order & verb placement mistakes (including placement of frequency adverbs like always/usually/generally/sometimes/never and Wh-question structure like what/when/what time/where/how/what kind of/what type of).
+   - Check tense, subject-verb agreement, time expressions (after, next, now, right now, at the moment, this evening, etc.), articles (a/an/the), prepositions, and meaning.
+   - Accept natural equivalent English translations (e.g. "right now" or "at the moment", "what kind of" or "what type of"). Ignore minor punctuation or capitalization differences.
 2. If isCorrect is true:
    - feedbackTr: Congratulate warmly in 1 short Turkish sentence (e.g. "Tebrikler! Cümleyi eksiksiz ve doğru kurdun.").
 3. If isCorrect is false:
-   - feedbackTr: Clearly and kindly list EVERY mistake in Turkish (spelling error, wrong word order, wrong tense, missing word, etc.) in 1 to 3 concise sentences.
+   - feedbackTr: Clearly and kindly list EVERY mistake in Turkish (spelling error, wrong word order, wrong tense, missing word/time expression/adverb, etc.) in 1 to 3 concise sentences.
 4. correctTranslation: Provide the clean, natural correct ENGLISH translation of the given Turkish sentence.
 5. nextSentence: Generate ONE brand-new, natural, encouraging TURKISH sentence for ${levelGuide}.
-   - STRICTLY follow the Required Tense, Required Form, and Topic given in the prompt!
+   - STRICTLY follow the Required Tense, Required Form, Grammar Focus, and Topic given in the prompt!
    - NEVER repeat the same template (e.g. DO NOT repeat "Bu [renk] bir [nesne]"). Use action verbs and varied subjects (Ben, Sen, O, Biz, Onlar, Annem, Arkadaşım, etc.).
    - It MUST NOT be in the recent list.`;
 
@@ -657,6 +787,7 @@ English sentence: "${targetPrompt}"
 Student's Turkish translation: "${raw}"
 Required Tense for nextSentence (in English): ${pickedTense.desc}
 Required Sentence Form for nextSentence (in English): ${pickedForm}
+Grammar Focus for nextSentence: ${grammarCueText || 'Natural everyday structure'}
 Topic for nextSentence: ${pickedTopic}
 Recent English sentences to avoid: ${recentList}`
       : `Level: ${lvl}
@@ -664,6 +795,7 @@ Turkish sentence: "${targetPrompt}"
 Student's English translation: "${raw}"
 Required Tense for nextSentence (in Turkish): ${pickedTense.desc}
 Required Sentence Form for nextSentence (in Turkish): ${pickedForm}
+Grammar Focus for nextSentence: ${grammarCueText || 'Natural everyday structure'}
 Topic for nextSentence: ${pickedTopic}
 Recent Turkish sentences to avoid: ${recentList}`;
 
