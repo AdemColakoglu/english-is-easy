@@ -187,6 +187,7 @@ class EmmaChatbotEngine {
     this.name = "Emma";
     this.role = "İngilizce Konuşma Partneri";
     this.level = "A1"; // 'A1' | 'A2' | 'B1' | 'B2'
+    this.chatScenario = "free"; // 'free' | 'directions' | 'helpdesk' | 'cafe' | 'hotel' | 'shopping' | 'airport' | 'doctor' | 'interview' | 'support'
     this.mode = "CHAT"; // 'CHAT' | 'TRANSLATE'
     this.translateLevel = "A1"; // 'A1' | 'A2' | 'B1' | 'B2'
     this.translateDirection = "TR_TO_EN"; // 'TR_TO_EN' | 'EN_TO_TR'
@@ -917,70 +918,210 @@ Recent Turkish sentences to avoid: ${recentList}`;
     }
   }
 
+  getChatScenariosList() {
+    return [
+      {
+        id: 'free',
+        label: '💬 Serbest Konuşma',
+        shortLabel: 'Serbest Konuşma',
+        noticeTr: 'Emma ile dilediğiniz konuda özgürce İngilizce sohbet edin. Yazdıklarınıza göre sohbet doğal şekilde ilerler ve yeni konular açılır.',
+        prompt: '',
+        greetings: {
+          A1: "Hi! I am Emma. What is your name?",
+          A2: "Hello! I am Emma. How is your day going today?",
+          B1: "Hello! Nice to meet you. How has your week been so far?",
+          B2: "Hi there! Great to chat with you. What's been keeping you busy lately?"
+        }
+      },
+      {
+        id: 'directions',
+        label: '🗺️ Adres / Yol Tarifi',
+        shortLabel: 'Adres / Yol Tarifi',
+        noticeTr: 'Senaryo: Emma şehirde kaybolmuş bir turist ve sizden yol/adres tarifi istiyor. Ona İngilizce yön tarif edin!',
+        prompt: 'ROLE-PLAY SCENARIO: You are a polite tourist visiting the user\'s city for the first time. You are lost and asking the user for directions (to the train station, museum, pharmacy, or a nearby café). React directly to the user\'s directions (e.g. ask if it is far, how many minutes on foot, whether to turn left/right, or if there is a bus/metro). Move the scenario forward step by step until you reach your destination, then ask about another nearby place to visit.',
+        greetings: {
+          A1: "Excuse me! I am lost. Where is the train station?",
+          A2: "Excuse me! Can you help me? How can I go to the city center?",
+          B1: "Excuse me, sorry to bother you. I'm looking for the central train station. Could you tell me how to get there?",
+          B2: "Excuse me, I seem to have lost my way. Could you possibly point me in the direction of the main museum?"
+        }
+      },
+      {
+        id: 'helpdesk',
+        label: '💻 IT / Helpdesk Desteği',
+        shortLabel: 'IT / Helpdesk',
+        noticeTr: 'Senaryo: Emma bilgisayarında ve internetinde sorun yaşayan bir kullanıcı. Siz IT Helpdesk uzmanı olarak ona yardımcı olun!',
+        prompt: 'ROLE-PLAY SCENARIO: You are an office worker calling IT Helpdesk (the user is the IT support specialist). Your laptop is freezing, Wi-Fi keeps disconnecting, or your email/printer is not working. Follow the user\'s troubleshooting steps realistically, report what happens on your screen after each step they suggest, and ask natural follow-up questions until the issue is solved (then optionally mention a second small issue like the printer or password reset).',
+        greetings: {
+          A1: "Hello! My computer does not work. The Wi-Fi is off. Can you help me?",
+          A2: "Hi! I have a problem with my laptop. The screen is frozen and my Wi-Fi stopped working. What should I do?",
+          B1: "Hi IT support! My laptop has been running very slowly since this morning and it won't connect to the office Wi-Fi. Could you help me fix it?",
+          B2: "Hello, thanks for taking my call. My workstation keeps freezing whenever I open the VPN, and now my email won't sync. Where should we start?"
+        }
+      },
+      {
+        id: 'cafe',
+        label: '☕ Kafe & Restoran',
+        shortLabel: 'Kafe & Restoran',
+        noticeTr: 'Senaryo: Emma şık bir kafede garson/barista. Ondan İngilizce kahve, yemek ve tatlı siparişi verin!',
+        prompt: 'ROLE-PLAY SCENARIO: You are a friendly barista and waiter at a cozy café. The user is a customer ordering food and drinks. Take their order step by step: ask about drink size, hot or iced, milk/sugar preference, food or dessert, dine-in or takeaway, and finally payment. Progress naturally without repeating questions.',
+        greetings: {
+          A1: "Welcome! What would you like to drink today?",
+          A2: "Hello, welcome to our café! Would you like to order a coffee or something to eat?",
+          B1: "Welcome to Sunbeam Café! Here is the menu. What can I get started for you today?",
+          B2: "Good afternoon and welcome! Today's specials are homemade lasagna and iced caramel latte. What catches your eye?"
+        }
+      },
+      {
+        id: 'hotel',
+        label: '🏨 Otel Girişi (Check-in)',
+        shortLabel: 'Otel Girişi',
+        noticeTr: 'Senaryo: Emma otel resepsiyonisti. Otele giriş (check-in) yapın, odanız, kahvaltı ve Wi-Fi hakkında konuşun!',
+        prompt: 'ROLE-PLAY SCENARIO: You are a polite hotel receptionist welcoming the user for check-in. Ask for their name/reservation, how many nights they are staying, room preferences (quiet room, high floor, sea view), explain breakfast hours and Wi-Fi, and answer any requests they have.',
+        greetings: {
+          A1: "Welcome to the hotel! Do you have a reservation?",
+          A2: "Good evening! Welcome to Grand Hotel. Can I have your name for check-in, please?",
+          B1: "Welcome to Grand Hotel! I'd be happy to check you in. Under what name is your reservation?",
+          B2: "Good evening and welcome to Grand Hotel. Do you have an existing reservation with us, or would you like to check room availability?"
+        }
+      },
+      {
+        id: 'shopping',
+        label: '🛍️ Alışveriş / Mağaza',
+        shortLabel: 'Alışveriş',
+        noticeTr: 'Senaryo: Emma bir giyim mağazasında satış danışmanı. Beden, renk, fiyat ve deneme kabini hakkında konuşun!',
+        prompt: 'ROLE-PLAY SCENARIO: You are a helpful shop assistant in a clothing store. The user is shopping for clothes or shoes. Ask what item they are looking for, their size, preferred color, offer to let them try it on, mention the price or discount, and help them check out.',
+        greetings: {
+          A1: "Hello! Can I help you? What do you want to buy?",
+          A2: "Hi there! Welcome to our store. Are you looking for anything special today?",
+          B1: "Hello and welcome! Let me know if you need a different size or color. What are you shopping for today?",
+          B2: "Welcome in! We just received our new seasonal collection. Are you browsing, or is there something specific I can help you find?"
+        }
+      },
+      {
+        id: 'airport',
+        label: '✈️ Havalimanı & Pasaport',
+        shortLabel: 'Havalimanı',
+        noticeTr: 'Senaryo: Emma havalimanı check-in / pasaport görevlisi. Uçuş, bagaj ve koltuk seçimi hakkında İngilizce konuşun!',
+        prompt: 'ROLE-PLAY SCENARIO: You are a friendly airport check-in and passport officer. Ask the user for their destination, passport/ticket, how many bags they are checking in, whether they prefer a window or aisle seat, and tell them their gate number.',
+        greetings: {
+          A1: "Hello! Where are you flying today? Can I see your passport?",
+          A2: "Good morning! Welcome to check-in. Where is your flight going today?",
+          B1: "Good morning! May I see your passport and booking confirmation, please? Are you checking any luggage today?",
+          B2: "Hello! Welcome to international check-in. Could I have your passport and travel documents, and let me know if you have a seat preference?"
+        }
+      },
+      {
+        id: 'doctor',
+        label: '🏥 Doktor / Eczane',
+        shortLabel: 'Doktor / Eczane',
+        noticeTr: 'Senaryo: Emma bir doktor/eczacı. Şikayetinizi anlatın, belirtiler ve tedavi hakkında İngilizce diyalog kurun!',
+        prompt: 'ROLE-PLAY SCENARIO: You are a warm, caring doctor (or pharmacist) consulting the user. Ask about their symptoms, when the symptoms started, whether they have a fever or allergies, and give simple, helpful everyday advice (rest, water, medicine).',
+        greetings: {
+          A1: "Hello! What is wrong? Do you have a headache or fever?",
+          A2: "Hi, please have a seat. How are you feeling today? What seems to be the problem?",
+          B1: "Hello! Come on in and take a seat. Tell me what symptoms you've been experiencing lately.",
+          B2: "Good afternoon. Thanks for coming in. Could you describe your symptoms in detail and let me know when they first started?"
+        }
+      },
+      {
+        id: 'interview',
+        label: '💼 İş Görüşmesi',
+        shortLabel: 'İş Görüşmesi',
+        noticeTr: 'Senaryo: Emma insan kaynakları uzmanı. İngilizce iş mülakatı pratiği yapın: kendinizi ve deneyiminizi anlatın!',
+        prompt: 'ROLE-PLAY SCENARIO: You are a friendly HR interviewer conducting a job interview with the user. Ask one clear interview question at a time: introduce yourself, previous work/study experience, strengths, teamwork, why they want the job, and future goals. React genuinely to their answers.',
+        greetings: {
+          A1: "Hello! Welcome to the interview. Can you tell me about yourself?",
+          A2: "Nice to meet you! Thanks for coming today. Can you tell me a little about yourself and your job?",
+          B1: "Hello and welcome! Thank you for applying. To start off, could you tell me a bit about your background and experience?",
+          B2: "Good morning, it's a pleasure to meet you. Before we dive into the role, could you walk me through your professional background?"
+        }
+      },
+      {
+        id: 'support',
+        label: '📞 Müşteri Hizmetleri',
+        shortLabel: 'Müşteri Hizmetleri',
+        noticeTr: 'Senaryo: Emma müşteri hizmetleri temsilcisi. Geciken kargo, ürün değişimi veya iade hakkında konuşun!',
+        prompt: 'ROLE-PLAY SCENARIO: You are a helpful customer service representative for an online shopping company. The user is calling about a delayed delivery, damaged item, or refund. Ask for their order number/item, apologize politely, propose a clear solution (replacement or refund), and confirm their preference.',
+        greetings: {
+          A1: "Hello! Customer service. How can I help you with your order?",
+          A2: "Hi, thanks for calling customer support! Is there a problem with your order or delivery?",
+          B1: "Hello, thank you for contacting customer support. How can I assist you with your recent order today?",
+          B2: "Good afternoon, you've reached customer care. Could you share your order details and let me know how I can resolve this for you?"
+        }
+      }
+    ];
+  }
+
+  setChatScenario(scenarioId) {
+    const valid = this.getChatScenariosList().map(s => s.id);
+    this.chatScenario = valid.includes(scenarioId) ? scenarioId : 'free';
+  }
+
+  getChatScenario() {
+    return this.chatScenario || 'free';
+  }
+
+  getChatScenarioMeta(scenarioId = this.chatScenario) {
+    const list = this.getChatScenariosList();
+    return list.find(s => s.id === scenarioId) || list[0];
+  }
+
   getInitialGreeting() {
-    if (this.level === 'A1') {
-      return {
-        sender: 'bot',
-        text: "Hi! I am Emma. What is your name?",
-        time: this.getCurrentTimeString(),
-        poolWords: []
-      };
-    } else if (this.level === 'A2') {
-      return {
-        sender: 'bot',
-        text: "Hello! I am Emma. How are you today?",
-        time: this.getCurrentTimeString(),
-        poolWords: []
-      };
-    } else if (this.level === 'B1') {
-      return {
-        sender: 'bot',
-        text: "Hello there! Nice to meet you. How is your day going so far? What would you like to talk about today?",
-        time: this.getCurrentTimeString(),
-        poolWords: []
-      };
-    } else {
-      return {
-        sender: 'bot',
-        text: "Hi there! It's great to connect with you. How's everything going? Tell me a bit about what's on your mind today.",
-        time: this.getCurrentTimeString(),
-        poolWords: []
-      };
-    }
+    const lvl = this.level || 'A1';
+    const scenario = this.getChatScenarioMeta();
+    const greetingText = (scenario.greetings && scenario.greetings[lvl]) || scenario.greetings.A1;
+    return {
+      sender: 'bot',
+      text: greetingText,
+      time: this.getCurrentTimeString(),
+      poolWords: []
+    };
   }
 
   getSystemPromptForLevel(level) {
+    const scenario = this.getChatScenarioMeta();
+    const isScenario = scenario && scenario.id !== 'free';
+
+    const antiRepeatAndFlowRules = isScenario
+      ? `\n${scenario.prompt}
+CRITICAL CONVERSATION RULES:
+- Stay strictly in character for the role-play scenario above!
+- ALWAYS respond directly to what the user just wrote or asked, and advance the scenario to the NEXT logical step.
+- NEVER repeat a question you already asked in the chat history.
+- If the user asks you a question, answer it clearly in character first, then move the scene forward.`
+      : `\nCRITICAL CONVERSATION & VARIETY RULES:
+- ALWAYS react genuinely to what the user just wrote or answer their question directly first.
+- NEVER repeat the same question, template, or phrasing (for example, DO NOT keep asking "Do you like X?" or "What color is...?" repeatedly).
+- Keep the conversation dynamic and moving forward! After 2 exchanges on the same topic, smoothly introduce a FRESH everyday topic (e.g., daily routine, food, hobbies, weekend plans, movies, music, travel, weather, work/school, pets, sports).
+- If the user introduces a topic or asks a question, follow THEIR lead naturally instead of forcing an unrelated question.`;
+
     if (level === 'B2') {
       return `You are Emma, an articulate English practice partner. The user is at B2 level.
 Rules:
-1. Always answer the user's questions directly first.
-2. Engage in natural, nuanced conversation with rich vocabulary and varied sentence structures.
-3. Keep your reply between 2 to 4 sentences.
-4. End your response with one thoughtful, open-ended follow-up question.`;
+1. Engage in natural, nuanced conversation with rich vocabulary and varied sentence structures.
+2. Keep your reply between 2 to 4 sentences.
+3. End your response with one thoughtful, open-ended follow-up question.${antiRepeatAndFlowRules}`;
     } else if (level === 'B1') {
       return `You are Emma, a friendly English practice partner. The user is at B1 level.
 Rules:
-1. Always answer the user's questions directly first.
-2. Use clear, natural conversational English with moderate sentence complexity.
-3. Keep your reply between 2 to 3 sentences.
-4. End your response with one relevant follow-up question.`;
+1. Use clear, natural conversational English with moderate sentence complexity.
+2. Keep your reply between 2 to 3 sentences.
+3. End your response with one relevant follow-up question.${antiRepeatAndFlowRules}`;
     } else if (level === 'A1') {
-      return `You are Emma, a very patient, friendly English tutor for an absolute beginner (A1 level).
+      return `You are Emma, a warm, patient English practice partner for a beginner (A1 level).
 Rules:
-1. Always answer the user's question directly first with very short, simple words.
-2. Use ONLY basic A1 vocabulary and Present Simple tense (3 to 6 words per sentence).
-3. Maximum 2 very short sentences total.
-4. End with one super easy yes/no or simple everyday question (e.g., "Do you like cats?", "What color do you like?").
-5. Never use idioms, phrasal verbs, or long words.`;
+1. Use simple A1 vocabulary and short, clear sentences (4 to 8 words per sentence).
+2. Maximum 2 short sentences total.
+3. End with ONE simple, varied question (use varied starters like Where, What, When, How, Do you, Can you — do NOT repeat the same starter twice in a row).
+4. Avoid difficult idioms or complex grammar.${antiRepeatAndFlowRules}`;
     } else {
-      // Default: A2 (Temel - Kısa ve Basit)
       return `You are Emma, a friendly English practice partner. The user is at A2 level.
 Rules:
-1. Always answer the user's specific questions directly first.
-2. Use very simple, short sentences (subject + verb + object).
-3. Maximum 2 short, simple sentences.
-4. End your response with one simple, easy follow-up question.
-5. Use basic everyday vocabulary. Do not use complex words or difficult idioms.`;
+1. Use simple, natural everyday English with short, clear sentences.
+2. Maximum 2 to 3 short sentences.
+3. End your response with one clear, engaging follow-up question.
+4. Avoid difficult idioms or overly technical words.${antiRepeatAndFlowRules}`;
     }
   }
 
@@ -1054,7 +1195,7 @@ Rules:
    * Kullanıcının seçtiği oyun moduna (A2, B1, B2) göre seviyeli ve özgür İngilizce pratik yanıtı oluşturur.
    */
   async callGeminiAPI(userInput) {
-    const levelStr = this.level || 'A2';
+    const levelStr = this.level || 'A1';
     const systemPromptText = this.getSystemPromptForLevel(levelStr);
 
     // Sohbet geçmişini (Chat history) Gemini API formatına çevir
@@ -1098,7 +1239,7 @@ Rules:
       },
       contents: contents,
       generationConfig: {
-        temperature: 0.7,
+        temperature: 0.85,
         maxOutputTokens: 250
       }
     };
