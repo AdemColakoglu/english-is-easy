@@ -1942,7 +1942,10 @@ class CengelCrosswordApp {
         const chk = lbl.querySelector('input');
         chk.addEventListener('change', () => {
           if (chk.checked) {
-            if (p.id !== 'pool_all' && this.gpcSelectedPoolIds.length === 1 && this.gpcSelectedPoolIds[0] === 'pool_all') {
+            if (p.id === 'pool_all') {
+              // En baştaki "Tüm Kelimeler" işaretlenince tüm havuzları seçili hale getir
+              this.gpcSelectedPoolIds = (this.poolState?.pools || []).map(x => x.id);
+            } else if (this.gpcSelectedPoolIds.length === 1 && this.gpcSelectedPoolIds[0] === 'pool_all') {
               // "Tümünü Bırak" sonrası ilk seçilen havuz seçilsin, "Tüm Kelimeler" seçimi kalksın
               this.gpcSelectedPoolIds = [p.id];
             } else if (!this.gpcSelectedPoolIds.includes(p.id)) {
@@ -3672,10 +3675,14 @@ class CengelCrosswordApp {
     let current = new Set(this.poolState.selectedPoolIds || []);
 
     if (checked) {
-      if (poolId !== 'pool_all' && current.size === 1 && current.has('pool_all')) {
-        current.delete('pool_all');
+      if (poolId === 'pool_all') {
+        current = new Set(this.poolState.pools.map(p => p.id));
+      } else {
+        if (current.size === 1 && current.has('pool_all')) {
+          current.delete('pool_all');
+        }
+        current.add(poolId);
       }
-      current.add(poolId);
       this.poolState.activePoolId = poolId;
     } else {
       current.delete(poolId);
@@ -8874,24 +8881,40 @@ class CengelCrosswordApp {
       });
     });
 
-    // Oyun içi üst çubuktaki açılır zaman kipi menüsü
-    const triggerBtn = document.getElementById('btnChatTenseDropdown');
-    const popover = document.getElementById('chatTensePopover');
-    if (triggerBtn && popover) {
+    // Tüm açılır zaman kipi menüleri (Ana Sayfa Kartı, Üst Bar ve Ayar Çekmecesi)
+    const dropdownPairs = [
+      { btnId: 'btnGpcTenseDropdown', popId: 'gpcTensePopover' },
+      { btnId: 'btnChatTenseDropdown', popId: 'chatTensePopover' },
+      { btnId: 'btnDrawerTenseDropdown', popId: 'drawerTensePopover' }
+    ];
+    dropdownPairs.forEach(({ btnId, popId }) => {
+      const triggerBtn = document.getElementById(btnId);
+      const popover = document.getElementById(popId);
+      if (!triggerBtn || !popover) return;
       triggerBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const willOpen = popover.classList.contains('hidden');
+        dropdownPairs.forEach(p => {
+          const otherPop = document.getElementById(p.popId);
+          const otherBtn = document.getElementById(p.btnId);
+          if (otherPop && otherPop !== popover) otherPop.classList.add('hidden');
+          if (otherBtn && otherBtn !== triggerBtn) otherBtn.setAttribute('aria-expanded', 'false');
+        });
         popover.classList.toggle('hidden', !willOpen);
         triggerBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
       });
       popover.addEventListener('click', (e) => e.stopPropagation());
-      document.addEventListener('click', (e) => {
-        if (!popover.contains(e.target) && !triggerBtn.contains(e.target)) {
+    });
+    document.addEventListener('click', (e) => {
+      dropdownPairs.forEach(({ btnId, popId }) => {
+        const triggerBtn = document.getElementById(btnId);
+        const popover = document.getElementById(popId);
+        if (popover && triggerBtn && !popover.contains(e.target) && !triggerBtn.contains(e.target)) {
           popover.classList.add('hidden');
           triggerBtn.setAttribute('aria-expanded', 'false');
         }
       });
-    }
+    });
   }
 
   syncTranslateTenseCheckboxesUI() {
@@ -8920,10 +8943,17 @@ class CengelCrosswordApp {
       btn.textContent = isAll ? 'Tümü ✓' : 'Tümü Seç';
     });
 
+    const shortLabel = this.chatbotEngine
+      ? this.chatbotEngine.getTranslateTenseShortLabel(selected)
+      : 'Karışık';
+    const fullLabel = isAll ? 'Karışık Zaman (Tümü)' : shortLabel;
+
     const triggerLabel = document.getElementById('chatTenseTriggerLabel');
-    if (triggerLabel && this.chatbotEngine) {
-      triggerLabel.textContent = this.chatbotEngine.getTranslateTenseShortLabel(selected);
-    }
+    if (triggerLabel) triggerLabel.textContent = shortLabel;
+    const gpcTriggerLabel = document.getElementById('gpcTenseTriggerLabel');
+    if (gpcTriggerLabel) gpcTriggerLabel.textContent = fullLabel;
+    const drawerTriggerLabel = document.getElementById('drawerTenseTriggerLabel');
+    if (drawerTriggerLabel) drawerTriggerLabel.textContent = fullLabel;
   }
 
   initChatbotView(mode = 'CHAT') {
