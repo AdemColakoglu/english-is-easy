@@ -151,6 +151,20 @@
                       <!-- Seçili oyuna göre JS ile doldurulur -->
                     </select>
 
+                    <!-- AI Sohbet için Kompakt Özel Senaryo Açılır Listesi (20 Senaryo, Küçük Punto) -->
+                    <div id="gpcScenarioDropdownWrap" class="tense-dropdown-anchor hidden">
+                      <button type="button" id="btnGpcScenarioDropdown" class="gpc-select-control tense-dropdown-trigger" aria-haspopup="true" aria-expanded="false" title="Pratik senaryosu seçin">
+                        <span id="gpcScenarioTriggerLabel">💬 Serbest Konuşma</span>
+                        <span class="tense-dropdown-caret">▾</span>
+                      </button>
+                      <div id="gpcScenarioPopover" class="scenario-dropdown-popover hidden">
+                        <div class="scenario-popover-head">
+                          <span>Pratik Senaryosu (20)</span>
+                        </div>
+                        <div class="scenario-options-list" id="gpcScenarioList"></div>
+                      </div>
+                    </div>
+
                     <!-- Hızlı Kelime Testi ve Harf Avı İçin Aynı Hücrede Doğrudan Sayı Gösterimi & Düzenleme -->
                     <div id="gpcInlineCountWrapper" class="gpc-inline-count-wrap hidden">
                       <span id="gpcInlineCountDisplay" class="gpc-inline-count-display">20</span>
@@ -1059,19 +1073,19 @@
                 </select>
               </div>
               <div class="csd-practice-row" id="drawerChatScenarioGroup">
-                <label for="drawerChatScenarioSelect" class="csd-practice-label">🎭 Pratik Alanı:</label>
-                <select id="drawerChatScenarioSelect" class="csd-practice-select">
-                  <option value="free" selected>💬 Serbest Konuşma</option>
-                  <option value="directions">🗺️ Adres / Yol Tarifi</option>
-                  <option value="helpdesk">💻 IT / Helpdesk Desteği</option>
-                  <option value="cafe">☕ Kafe &amp; Restoran</option>
-                  <option value="hotel">🏨 Otel Girişi (Check-in)</option>
-                  <option value="shopping">🛍️ Alışveriş / Mağaza</option>
-                  <option value="airport">✈️ Havalimanı &amp; Pasaport</option>
-                  <option value="doctor">🏥 Doktor / Eczane</option>
-                  <option value="interview">💼 İş Görüşmesi</option>
-                  <option value="support">📞 Müşteri Hizmetleri</option>
-                </select>
+                <span class="csd-practice-label">🎭 Pratik Alanı:</span>
+                <div class="tense-dropdown-anchor csd-tense-anchor">
+                  <button type="button" id="btnDrawerScenarioDropdown" class="csd-practice-select tense-dropdown-trigger" aria-haspopup="true" aria-expanded="false">
+                    <span id="drawerScenarioTriggerLabel">💬 Serbest Konuşma</span>
+                    <span class="tense-dropdown-caret">▾</span>
+                  </button>
+                  <div id="drawerScenarioPopover" class="scenario-dropdown-popover scenario-popover-down hidden">
+                    <div class="scenario-popover-head">
+                      <span>Pratik Senaryosu (20)</span>
+                    </div>
+                    <div class="scenario-options-list" id="drawerScenarioList"></div>
+                  </div>
+                </div>
               </div>
               <div class="csd-practice-row hidden" id="drawerTranslateDirGroup">
                 <label for="drawerTranslateDirSelect" class="csd-practice-label">🔄 Çeviri Yönü:</label>
