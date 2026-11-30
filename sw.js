@@ -1,4 +1,4 @@
-const CACHE_NAME = 'english-is-easy-pwa-v22';
+const CACHE_NAME = 'english-is-easy-pwa-v23';
 const ASSETS = [
   './',
   './index.html',
