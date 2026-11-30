@@ -2241,11 +2241,27 @@ class CengelCrosswordApp {
         };
       } else if (gameKey === 'chatbot') {
         optGroup.style.display = 'flex';
-        optLabel.innerHTML = '<span class="gpc-cfg-icon">💬</span> Pratik Alanı:';
-        optSel.innerHTML = '<option value="free" selected>✨ Serbest Konuşma (Sonsuz Pratik)</option>';
-        optSel.disabled = true;
-        optSel.style.opacity = '0.9';
-        optSel.style.cursor = 'default';
+        optLabel.innerHTML = '<span class="gpc-cfg-icon">🎭</span> Pratik Alanı:';
+        const curScenario = (this.chatbotEngine && this.chatbotEngine.getChatScenario()) || 'free';
+        const scenarios = this.chatbotEngine && typeof this.chatbotEngine.getChatScenariosList === 'function'
+          ? this.chatbotEngine.getChatScenariosList()
+          : [{ id: 'free', label: '💬 Serbest Konuşma' }];
+        optSel.innerHTML = scenarios
+          .map(s => `<option value="${s.id}"${s.id === curScenario ? ' selected' : ''}>${s.label}</option>`)
+          .join('');
+        optSel.value = curScenario;
+        optSel.disabled = false;
+        optSel.style.opacity = '1';
+        optSel.style.cursor = 'pointer';
+        optSel.onchange = () => {
+          if (this.chatbotEngine) {
+            const prev = this.chatbotEngine.getChatScenario();
+            this.chatbotEngine.setChatScenario(optSel.value);
+            if (prev !== optSel.value) {
+              this.chatbotEngine.messages = [];
+            }
+          }
+        };
       }
     }
   }
@@ -2473,9 +2489,16 @@ class CengelCrosswordApp {
       }
     } else if (targetKey === 'chatbot') {
       const modeSel = document.getElementById('gpcGameModeSelect');
+      const optSel = document.getElementById('gpcGameOptionSelect');
       const lvl = (modeSel && ['A1', 'A2', 'B1', 'B2'].includes(modeSel.value)) ? modeSel.value : 'A1';
+      const scenarioId = (optSel && optSel.value) ? optSel.value : 'free';
       if (this.chatbotEngine) {
+        const prevScenario = this.chatbotEngine.getChatScenario();
         this.chatbotEngine.setLevel(lvl);
+        this.chatbotEngine.setChatScenario(scenarioId);
+        if (prevScenario !== scenarioId) {
+          this.chatbotEngine.messages = [];
+        }
       }
     }
 
@@ -8978,6 +9001,11 @@ class CengelCrosswordApp {
     const drawerDirGroup = document.getElementById('drawerTranslateDirGroup');
     const drawerDirSelect = document.getElementById('drawerTranslateDirSelect');
     const drawerTenseGroup = document.getElementById('drawerTranslateTenseGroup');
+    const drawerScenarioGroup = document.getElementById('drawerChatScenarioGroup');
+    const drawerScenarioSelect = document.getElementById('drawerChatScenarioSelect');
+    const scenarioMeta = this.chatbotEngine && typeof this.chatbotEngine.getChatScenarioMeta === 'function'
+      ? this.chatbotEngine.getChatScenarioMeta()
+      : { id: 'free', shortLabel: 'Serbest Konuşma', noticeTr: 'Emma ile dilediğiniz gibi İngilizce sohbet edin. Seçtiğiniz seviyede (A1–B2) doğal diyaloglar kurarak pratik yapabilirsiniz.' };
     const roleTag = document.querySelector('#chatbotView .chat-profile-role-tag');
     const infoBannerText = document.getElementById('chatNoticeText') || document.querySelector('#chatbotView .chat-notice-card .cnc-text');
     const dayDividerSpan = document.querySelector('#chatbotView .chat-day-divider span');
@@ -8990,6 +9018,8 @@ class CengelCrosswordApp {
     if (dirSelect) dirSelect.value = dir;
     if (tenseWrap) tenseWrap.classList.toggle('hidden', !isTranslate);
     if (drawerLevelSelect) drawerLevelSelect.value = lvl;
+    if (drawerScenarioGroup) drawerScenarioGroup.classList.toggle('hidden', isTranslate);
+    if (drawerScenarioSelect) drawerScenarioSelect.value = scenarioMeta.id;
     if (drawerDirGroup) drawerDirGroup.classList.toggle('hidden', !isTranslate);
     if (drawerDirSelect) drawerDirSelect.value = dir;
     if (drawerTenseGroup) drawerTenseGroup.classList.toggle('hidden', !isTranslate);
@@ -8997,24 +9027,24 @@ class CengelCrosswordApp {
       this.bindTranslateTenseCheckboxesOnce();
       this.syncTranslateTenseCheckboxesUI();
     }
-    if (roleTag) roleTag.textContent = isTranslate ? 'Çeviri Pratiği' : 'AI Eğitmen';
+    if (roleTag) roleTag.textContent = isTranslate ? 'Çeviri Pratiği' : (scenarioMeta.id === 'free' ? 'AI Eğitmen' : scenarioMeta.shortLabel);
     if (levelDisplay) {
       levelDisplay.textContent = isTranslate
         ? `${lvl} • ${isEnToTr ? 'EN ➔ TR' : 'TR ➔ EN'} • ${tenseLabel}`
-        : `${lvl} İngilizce`;
+        : (scenarioMeta.id === 'free' ? `${lvl} İngilizce` : `${lvl} • ${scenarioMeta.shortLabel}`);
     }
     if (levelSelect) levelSelect.value = lvl;
     if (dayDividerSpan) {
       dayDividerSpan.textContent = isTranslate
         ? (isEnToTr ? '📝 İngilizce ➔ Türkçe Çeviri Pratiği' : '📝 Türkçe ➔ İngilizce Çeviri Pratiği')
-        : '📅 Bugün • İngilizce Pratik Seansı';
+        : (scenarioMeta.id === 'free' ? '📅 Bugün • İngilizce Pratik Seansı' : `🎭 Senaryo • ${scenarioMeta.shortLabel}`);
     }
     if (infoBannerText) {
       infoBannerText.innerHTML = isTranslate
         ? (isEnToTr
           ? 'Emma seçtiğiniz seviyede (A1–B2) <strong>İngilizce cümleler</strong> kurar; siz <strong>Türkçesini</strong> yazıp gönderirsiniz. Anlam ve zaman kipi hatalarını analiz edip yeni cümleyle devam eder.'
           : 'Emma seçtiğiniz seviyede (A1–B2) <strong>Türkçe cümleler</strong> kurar; siz <strong>İngilizcesini</strong> yazıp gönderirsiniz. Yazım, kelime sırası veya zaman kipi hatalarını analiz edip yeni cümleyle devam eder.')
-        : 'Emma ile dilediğiniz gibi İngilizce sohbet edin. Seçtiğiniz seviyede (A1–B2) doğal diyaloglar kurarak pratik yapabilirsiniz.';
+        : scenarioMeta.noticeTr;
     }
     if (input) {
       input.placeholder = isTranslate
@@ -9098,6 +9128,21 @@ class CengelCrosswordApp {
     }
 
     this.bindTranslateTenseCheckboxesOnce();
+
+    const drawerScenarioSelect = document.getElementById('drawerChatScenarioSelect');
+    if (drawerScenarioSelect) {
+      drawerScenarioSelect.addEventListener('change', () => {
+        const nextScenario = drawerScenarioSelect.value || 'free';
+        if (this.chatbotEngine) {
+          this.chatbotEngine.setChatScenario(nextScenario);
+          this.chatbotEngine.messages = [];
+        }
+        this.initChatbotView('CHAT');
+        this.sfx.playType();
+        const meta = this.chatbotEngine ? this.chatbotEngine.getChatScenarioMeta(nextScenario) : { shortLabel: nextScenario };
+        this.showFloatingToast(`🎭 Pratik alanı: ${meta.shortLabel}`, 'success', 2200);
+      });
+    }
 
     const applyDirectionChange = (newDir) => {
       if (this.chatbotEngine) {
