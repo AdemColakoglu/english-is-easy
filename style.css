@@ -8858,6 +8858,56 @@ body.mobile-ui #chatbotView.mode-translate .chat-header-right {
   gap: 6px !important;
 }
 
+.tense-dropdown-anchor {
+  position: relative !important;
+  width: 100%;
+}
+
+.csd-tense-anchor {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tense-dropdown-trigger {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  text-align: left !important;
+  cursor: pointer !important;
+}
+
+.tense-dropdown-trigger span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tense-dropdown-caret {
+  font-size: 0.8rem;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.tense-dropdown-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: #0f172a;
+  border: 1.5px solid rgba(251, 191, 36, 0.5);
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  z-index: 1400;
+}
+
+#gpcTensePopover {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
 /* =========================================================================
    3. KELİME HAVUZU YÖNETİMİ YENİDEN TASARIM (KOYU ALTIN TEMA, KULLANICI DOSTU)
    ========================================================================= */
