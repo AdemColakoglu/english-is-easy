@@ -186,11 +186,12 @@ class EmmaChatbotEngine {
     this.app = app;
     this.name = "Emma";
     this.role = "İngilizce Konuşma Partneri";
-    this.level = "A2"; // 'A1' | 'A2' | 'B1' | 'B2'
+    this.level = "A1"; // 'A1' | 'A2' | 'B1' | 'B2'
     this.mode = "CHAT"; // 'CHAT' | 'TRANSLATE'
     this.translateLevel = "A1"; // 'A1' | 'A2' | 'B1' | 'B2'
     this.translateDirection = "TR_TO_EN"; // 'TR_TO_EN' | 'EN_TO_TR'
-    this.translateTense = "MIXED"; // 'MIXED' | 'PAST' | 'PRESENT_CONT' | 'PRESENT_SIMPLE' | 'FUTURE'
+    this.translateTenses = ['PAST', 'PRESENT_CONT', 'PRESENT_SIMPLE', 'FUTURE'];
+    this.translateTense = "MIXED"; // Geriye dönük uyumluluk özeti
     this.ttsEnabled = true;
     this.isTyping = false;
     this.messages = [];
@@ -298,21 +299,53 @@ class EmmaChatbotEngine {
     }
   }
 
-  setTranslateTense(tense) {
-    if (['MIXED', 'PAST', 'PRESENT_CONT', 'PRESENT_SIMPLE', 'FUTURE'].includes(tense)) {
-      this.translateTense = tense;
+  setTranslateTenses(tenses) {
+    const valid = ['PAST', 'PRESENT_CONT', 'PRESENT_SIMPLE', 'FUTURE'];
+    let list = [];
+    if (Array.isArray(tenses)) {
+      list = valid.filter(t => tenses.includes(t));
+    } else if (typeof tenses === 'string') {
+      if (tenses === 'MIXED') list = [...valid];
+      else if (valid.includes(tenses)) list = [tenses];
     }
+    if (list.length === 0) list = [...valid];
+    this.translateTenses = list;
+    this.translateTense = list.length === valid.length ? 'MIXED' : (list.length === 1 ? list[0] : list.join(','));
   }
 
-  getTranslateTenseShortLabel(tense = this.translateTense) {
+  setTranslateTense(tense) {
+    this.setTranslateTenses(tense);
+  }
+
+  getTranslateTenses() {
+    const valid = ['PAST', 'PRESENT_CONT', 'PRESENT_SIMPLE', 'FUTURE'];
+    if (Array.isArray(this.translateTenses) && this.translateTenses.length > 0) {
+      const clean = valid.filter(t => this.translateTenses.includes(t));
+      if (clean.length > 0) return clean;
+    }
+    return [...valid];
+  }
+
+  getTranslateTenseShortLabel(tenses = null) {
     const map = {
-      MIXED: 'Karışık',
       PAST: 'Geçmiş',
       PRESENT_CONT: 'Şimdiki',
       PRESENT_SIMPLE: 'Geniş',
       FUTURE: 'Gelecek'
     };
-    return map[tense] || 'Karışık';
+    let list = [];
+    if (Array.isArray(tenses)) {
+      list = tenses.filter(t => map[t]);
+    } else if (typeof tenses === 'string') {
+      if (tenses === 'MIXED') list = Object.keys(map);
+      else list = tenses.split(',').filter(t => map[t]);
+    } else {
+      list = this.getTranslateTenses();
+    }
+    if (list.length === 0 || list.length === 4) return 'Karışık';
+    if (list.length === 1) return map[list[0]];
+    if (list.length === 2) return `${map[list[0]]} + ${map[list[1]]}`;
+    return `${list.length} Zaman`;
   }
 
   getActiveMessages() {
@@ -320,11 +353,20 @@ class EmmaChatbotEngine {
   }
 
   getActiveLevel() {
-    return this.mode === 'TRANSLATE' ? (this.translateLevel || 'A1') : (this.level || 'A2');
+    return this.mode === 'TRANSLATE' ? (this.translateLevel || 'A1') : (this.level || 'A1');
   }
 
-  getTranslateStarterPool(level, dir = 'TR_TO_EN', tense = 'MIXED') {
-    if (tense && tense !== 'MIXED') {
+  getTranslateStarterPool(level, dir = 'TR_TO_EN', tenses = null) {
+    const valid = ['PAST', 'PRESENT_CONT', 'PRESENT_SIMPLE', 'FUTURE'];
+    let selectedList = [];
+    if (Array.isArray(tenses)) {
+      selectedList = valid.filter(t => tenses.includes(t));
+    } else if (typeof tenses === 'string' && tenses !== 'MIXED') {
+      selectedList = tenses.split(',').filter(t => valid.includes(t));
+    } else if (tenses === null) {
+      selectedList = this.getTranslateTenses();
+    }
+    if (selectedList.length > 0 && selectedList.length < valid.length) {
       const tenseStartersTr = {
         PAST: [
           "Dün okuldan sonra bir elma yedim.",
@@ -394,7 +436,11 @@ class EmmaChatbotEngine {
         ]
       };
       const map = dir === 'EN_TO_TR' ? tenseStartersEn : tenseStartersTr;
-      if (map[tense]) return map[tense];
+      const combined = [];
+      selectedList.forEach(t => {
+        if (map[t]) combined.push(...map[t]);
+      });
+      if (combined.length > 0) return combined;
     }
 
     if (dir === 'EN_TO_TR') {
@@ -485,8 +531,8 @@ class EmmaChatbotEngine {
   getTranslateInitialGreeting() {
     const lvl = this.translateLevel || 'A1';
     const dir = this.translateDirection || 'TR_TO_EN';
-    const tense = this.translateTense || 'MIXED';
-    const starters = this.getTranslateStarterPool(lvl, dir, tense);
+    const tenses = this.getTranslateTenses();
+    const starters = this.getTranslateStarterPool(lvl, dir, tenses);
     const available = starters.filter(s => !this.recentTurkishPrompts.includes(s));
     const list = available.length > 0 ? available : starters;
     const picked = list[Math.floor(Math.random() * list.length)];
@@ -582,14 +628,15 @@ class EmmaChatbotEngine {
       PRESENT_SIMPLE: { id: 'PRESENT_SIMPLE', desc: 'Present Simple Tense (Geniş Zaman — e.g. every day, do/does/don\'t/doesn\'t / her gün yapar, -r/-mez)' },
       FUTURE: { id: 'FUTURE', desc: 'Future Simple Tense with "will" / "won\'t" (Gelecek Zaman — e.g. tomorrow, will/won\'t / yarın gidecek, -ecek/-meyecek)' }
     };
-    const selectedTense = this.translateTense || 'MIXED';
+    const selectedTenses = this.getTranslateTenses();
+    const candidateTenses = selectedTenses.map(id => tensesMap[id]).filter(Boolean);
     let pickedTense;
-    if (selectedTense !== 'MIXED' && tensesMap[selectedTense]) {
-      pickedTense = tensesMap[selectedTense];
+    if (candidateTenses.length === 1) {
+      pickedTense = candidateTenses[0];
     } else {
-      const allTenses = Object.values(tensesMap);
-      const filteredTenses = allTenses.filter(t => t.id !== this._lastTranslateTenseId);
-      pickedTense = filteredTenses[Math.floor(Math.random() * filteredTenses.length)] || allTenses[0];
+      const filteredTenses = candidateTenses.filter(t => t.id !== this._lastTranslateTenseId);
+      const poolTenses = filteredTenses.length > 0 ? filteredTenses : candidateTenses;
+      pickedTense = poolTenses[Math.floor(Math.random() * poolTenses.length)] || tensesMap.PRESENT_SIMPLE;
     }
     this._lastTranslateTenseId = pickedTense.id;
 
