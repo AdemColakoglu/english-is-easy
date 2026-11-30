@@ -164,32 +164,41 @@
                   </div>
                 </div>
 
-                <!-- 3. Çeviri Pratiği için Çoklu Zaman Kipi Seçimi (Checkbox) -->
+                <!-- 3. Çeviri Pratiği için Açılır Çoklu Zaman Kipi Seçimi (Checkbox Dropdown) -->
                 <div class="gpc-config-group hidden" id="gpcTranslateTenseGroup">
-                  <div class="gpc-tense-label-row">
-                    <label class="gpc-config-label">
-                      <span class="gpc-cfg-icon">⏱️</span>
-                      <span>Zaman Kipi:</span>
-                    </label>
-                    <button type="button" id="btnGpcSelectAllTenses" class="tense-all-pill" title="Tüm zaman kiplerini seç">Tümü</button>
-                  </div>
-                  <div class="tense-checkbox-grid" id="gpcTranslateTenseGrid" data-tense-group="home">
-                    <label class="tense-check-pill is-checked">
-                      <input type="checkbox" value="PAST" checked />
-                      <span>Geçmiş (Past)</span>
-                    </label>
-                    <label class="tense-check-pill is-checked">
-                      <input type="checkbox" value="PRESENT_CONT" checked />
-                      <span>Şimdiki (Cont.)</span>
-                    </label>
-                    <label class="tense-check-pill is-checked">
-                      <input type="checkbox" value="PRESENT_SIMPLE" checked />
-                      <span>Geniş (Simple)</span>
-                    </label>
-                    <label class="tense-check-pill is-checked">
-                      <input type="checkbox" value="FUTURE" checked />
-                      <span>Gelecek (Future)</span>
-                    </label>
+                  <label class="gpc-config-label">
+                    <span class="gpc-cfg-icon">⏱️</span>
+                    <span>Zaman Kipi:</span>
+                  </label>
+                  <div class="gpc-option-control-row tense-dropdown-anchor">
+                    <button type="button" id="btnGpcTenseDropdown" class="gpc-select-control tense-dropdown-trigger" aria-haspopup="true" aria-expanded="false" title="Çeviri pratiği zaman kiplerini seçin">
+                      <span id="gpcTenseTriggerLabel">Karışık Zaman (Tümü)</span>
+                      <span class="tense-dropdown-caret">▾</span>
+                    </button>
+                    <div id="gpcTensePopover" class="tense-dropdown-popover hidden">
+                      <div class="chat-tense-popover-head">
+                        <span>Zaman Kipleri</span>
+                        <button type="button" id="btnGpcSelectAllTenses" class="tense-all-pill">Tümü ✓</button>
+                      </div>
+                      <div class="tense-checkbox-list" id="gpcTranslateTenseGrid" data-tense-group="home">
+                        <label class="tense-check-pill is-checked">
+                          <input type="checkbox" value="PAST" checked />
+                          <span>Geçmiş Zaman (Past)</span>
+                        </label>
+                        <label class="tense-check-pill is-checked">
+                          <input type="checkbox" value="PRESENT_CONT" checked />
+                          <span>Şimdiki Zaman (Present Cont.)</span>
+                        </label>
+                        <label class="tense-check-pill is-checked">
+                          <input type="checkbox" value="PRESENT_SIMPLE" checked />
+                          <span>Geniş Zaman (Present Simple)</span>
+                        </label>
+                        <label class="tense-check-pill is-checked">
+                          <input type="checkbox" value="FUTURE" checked />
+                          <span>Gelecek Zaman (Future)</span>
+                        </label>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1056,28 +1065,37 @@
                   <option value="EN_TO_TR">🇬🇧 EN ➔ 🇹🇷 TR (İngilizce → Türkçe)</option>
                 </select>
               </div>
-              <div class="csd-practice-row csd-practice-row-col hidden" id="drawerTranslateTenseGroup">
-                <div class="gpc-tense-label-row">
-                  <span class="csd-practice-label">⏱️ Zaman Kipleri:</span>
-                  <button type="button" id="btnDrawerSelectAllTenses" class="tense-all-pill">Tümü</button>
-                </div>
-                <div class="tense-checkbox-grid" id="drawerTranslateTenseGrid" data-tense-group="drawer">
-                  <label class="tense-check-pill is-checked">
-                    <input type="checkbox" value="PAST" checked />
-                    <span>Geçmiş (Past)</span>
-                  </label>
-                  <label class="tense-check-pill is-checked">
-                    <input type="checkbox" value="PRESENT_CONT" checked />
-                    <span>Şimdiki (Cont.)</span>
-                  </label>
-                  <label class="tense-check-pill is-checked">
-                    <input type="checkbox" value="PRESENT_SIMPLE" checked />
-                    <span>Geniş (Simple)</span>
-                  </label>
-                  <label class="tense-check-pill is-checked">
-                    <input type="checkbox" value="FUTURE" checked />
-                    <span>Gelecek (Future)</span>
-                  </label>
+              <div class="csd-practice-row hidden" id="drawerTranslateTenseGroup">
+                <span class="csd-practice-label">⏱️ Zaman Kipi:</span>
+                <div class="tense-dropdown-anchor csd-tense-anchor">
+                  <button type="button" id="btnDrawerTenseDropdown" class="csd-practice-select tense-dropdown-trigger" aria-haspopup="true" aria-expanded="false">
+                    <span id="drawerTenseTriggerLabel">Karışık Zaman (Tümü)</span>
+                    <span class="tense-dropdown-caret">▾</span>
+                  </button>
+                  <div id="drawerTensePopover" class="tense-dropdown-popover hidden">
+                    <div class="chat-tense-popover-head">
+                      <span>Zaman Kipleri</span>
+                      <button type="button" id="btnDrawerSelectAllTenses" class="tense-all-pill">Tümü ✓</button>
+                    </div>
+                    <div class="tense-checkbox-list" id="drawerTranslateTenseGrid" data-tense-group="drawer">
+                      <label class="tense-check-pill is-checked">
+                        <input type="checkbox" value="PAST" checked />
+                        <span>Geçmiş Zaman (Past)</span>
+                      </label>
+                      <label class="tense-check-pill is-checked">
+                        <input type="checkbox" value="PRESENT_CONT" checked />
+                        <span>Şimdiki Zaman (Present Cont.)</span>
+                      </label>
+                      <label class="tense-check-pill is-checked">
+                        <input type="checkbox" value="PRESENT_SIMPLE" checked />
+                        <span>Geniş Zaman (Present Simple)</span>
+                      </label>
+                      <label class="tense-check-pill is-checked">
+                        <input type="checkbox" value="FUTURE" checked />
+                        <span>Gelecek Zaman (Future)</span>
+                      </label>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
