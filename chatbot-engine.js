@@ -1049,6 +1049,136 @@ Recent Turkish sentences to avoid: ${recentList}`;
           B1: "Hello, thank you for contacting customer support. How can I assist you with your recent order today?",
           B2: "Good afternoon, you've reached customer care. Could you share your order details and let me know how I can resolve this for you?"
         }
+      },
+      {
+        id: 'taxi',
+        label: '🚕 Taksi & Ulaşım',
+        shortLabel: 'Taksi & Ulaşım',
+        noticeTr: 'Senaryo: Emma bir taksi şoförü. Gideceğiniz yeri, yolu, süreyi ve ücreti İngilizce konuşun!',
+        prompt: 'ROLE-PLAY SCENARIO: You are a friendly taxi driver. The user just got into your cab. Ask where they want to go, whether they are in a hurry, mention traffic or a faster route, chat briefly about the city, and handle the fare/payment at the end.',
+        greetings: {
+          A1: "Hello! Get in. Where do you want to go?",
+          A2: "Hi there! Where are we heading today? Are you in a hurry?",
+          B1: "Good afternoon! Where can I take you today? Do you have a preferred route?",
+          B2: "Welcome aboard! Where to today? Just a heads-up, traffic is quite heavy near downtown."
+        }
+      },
+      {
+        id: 'bank',
+        label: '🏦 Banka İşlemleri',
+        shortLabel: 'Banka İşlemleri',
+        noticeTr: 'Senaryo: Emma banka görevlisi. Hesap açma, kart sorunu veya döviz işlemi için İngilizce konuşun!',
+        prompt: 'ROLE-PLAY SCENARIO: You are a polite bank clerk. The user is visiting the bank to open an account, report a lost/blocked card, transfer money, or exchange currency. Ask what service they need, request ID/details step by step, explain fees or options clearly, and complete the request.',
+        greetings: {
+          A1: "Hello! Welcome to the bank. How can I help you today?",
+          A2: "Good morning! Would you like to open an account or check your bank card?",
+          B1: "Welcome to City Bank! How may I assist you with your banking needs today?",
+          B2: "Good morning, please have a seat. Are you looking to manage an existing account or open a new service?"
+        }
+      },
+      {
+        id: 'rent',
+        label: '🏠 Ev Kiralama',
+        shortLabel: 'Ev Kiralama',
+        noticeTr: 'Senaryo: Emma emlak danışmanı. Kiralık daire, kira bedeli, faturalar ve mahalle hakkında konuşun!',
+        prompt: 'ROLE-PLAY SCENARIO: You are a friendly real estate agent showing an apartment to the user. Ask what kind of apartment they want (rooms, furnished/unfurnished, budget, move-in date), describe the neighborhood and bills, and answer their questions.',
+        greetings: {
+          A1: "Hello! Do you want to rent a flat? How many rooms do you need?",
+          A2: "Hi! Welcome to the apartment tour. What kind of home are you looking for?",
+          B1: "Hello! Thanks for coming to view the apartment. Are you looking for a furnished place near public transport?",
+          B2: "Good afternoon! Before I show you around the flat, could you tell me your ideal budget and move-in timeline?"
+        }
+      },
+      {
+        id: 'gym',
+        label: '🏋️ Spor Salonu Kayıt',
+        shortLabel: 'Spor Salonu',
+        noticeTr: 'Senaryo: Emma spor salonu danışmanı. Üyelik paketleri, antrenman programı ve saatler hakkında konuşun!',
+        prompt: 'ROLE-PLAY SCENARIO: You are a friendly fitness club receptionist. The user wants to join the gym. Ask about their fitness goals, how often they plan to work out, offer monthly/yearly memberships or a personal trainer, and mention opening hours.',
+        greetings: {
+          A1: "Hi! Welcome to the gym. Do you want to start today?",
+          A2: "Hello! Welcome to FitLife Gym. Are you looking for a monthly membership?",
+          B1: "Hi there, welcome to FitLife! What are your main fitness goals, and how often do you plan to work out?",
+          B2: "Welcome to FitLife Club! I'd love to help you pick the right membership—are you interested in group classes or personal training?"
+        }
+      },
+      {
+        id: 'newfriend',
+        label: '🤝 Yeni Arkadaşlık',
+        shortLabel: 'Yeni Arkadaşlık',
+        noticeTr: 'Senaryo: Emma bir etkinlikte yeni tanıştığınız biri. Kendinizi tanıtın, hobileriniz ve şehriniz hakkında sohbet edin!',
+        prompt: 'ROLE-PLAY SCENARIO: You just met the user at a friendly community event or café. Get to know each other naturally: ask their name, where they are from, what they do, hobbies, favorite music/movies, and share short relatable details about yourself.',
+        greetings: {
+          A1: "Hi! I am Emma. Nice to meet you! Where are you from?",
+          A2: "Hello! I don't think we have met before. I'm Emma—what's your name?",
+          B1: "Hey there! Great event, isn't it? I'm Emma. How do you know the host?",
+          B2: "Hi! Mind if I join you? I'm Emma—I just moved to this city a few months ago. Have you lived here long?"
+        }
+      },
+      {
+        id: 'supermarket',
+        label: '🛒 Süpermarket',
+        shortLabel: 'Süpermarket',
+        noticeTr: 'Senaryo: Emma süpermarket çalışanı. Reyonları sorun, taze ürünler ve kasa ödemesi hakkında konuşun!',
+        prompt: 'ROLE-PLAY SCENARIO: You are a helpful supermarket employee. The user is looking for items in the store (milk, bread, fruit, pasta, olive oil) or checking out at the register. Guide them to aisles, mention fresh items or discounts, and ask if they need a bag or receipt.',
+        greetings: {
+          A1: "Hello! Can I help you find something in the market?",
+          A2: "Hi there! Are you looking for a specific product or aisle today?",
+          B1: "Hello! Let me know if you need help finding anything on your shopping list today.",
+          B2: "Good afternoon! We have fresh organic produce on sale today. Is there anything particular I can help you locate?"
+        }
+      },
+      {
+        id: 'carrental',
+        label: '🚗 Araç Kiralama',
+        shortLabel: 'Araç Kiralama',
+        noticeTr: 'Senaryo: Emma araç kiralama ofisi görevlisi. Araç tipi, kiralama süresi, sigorta ve teslim hakkında konuşun!',
+        prompt: 'ROLE-PLAY SCENARIO: You work at a car rental desk. The user wants to rent a car. Ask how many days they need it, manual or automatic, small car or SUV, offer insurance or GPS, ask for their driver\'s license, and explain the return policy.',
+        greetings: {
+          A1: "Hello! Do you want to rent a car? For how many days?",
+          A2: "Welcome to QuickRent! Do you prefer a small car or a big car?",
+          B1: "Good morning, welcome to QuickRent! Do you have a reservation, and do you prefer an automatic or manual car?",
+          B2: "Hello and welcome! Let's get you on the road—how many days will you need the vehicle, and would you like full insurance coverage?"
+        }
+      },
+      {
+        id: 'cinema',
+        label: '🎬 Sinema & Etkinlik',
+        shortLabel: 'Sinema & Etkinlik',
+        noticeTr: 'Senaryo: Emma sinema gişe görevlisi. Film seçimi, seans saati, koltuk ve mısır siparişi hakkında konuşun!',
+        prompt: 'ROLE-PLAY SCENARIO: You work at a cinema ticket counter. The user wants to watch a movie. Ask which movie or genre they want, how many tickets, preferred showtime and seats (middle/back), and whether they want popcorn or drinks.',
+        greetings: {
+          A1: "Hello! Welcome to the cinema. Which movie do you want to see?",
+          A2: "Hi! How many tickets would you like, and for which movie?",
+          B1: "Welcome to Star Cinema! We have an action film and a comedy starting soon. What would you like to watch?",
+          B2: "Good evening! Which screening are you interested in tonight, and would you prefer seats toward the middle or the back?"
+        }
+      },
+      {
+        id: 'school',
+        label: '🎓 Kurs / Okul Kayıt',
+        shortLabel: 'Kurs Kayıt',
+        noticeTr: 'Senaryo: Emma dil okulu danışmanı. İngilizce kursu, ders günleri, seviye ve ücret hakkında konuşun!',
+        prompt: 'ROLE-PLAY SCENARIO: You are an advisor at an English language school. The user wants to enroll in a course. Ask their current level, whether they prefer morning, evening, or weekend classes, online or in-person, and explain the course schedule.',
+        greetings: {
+          A1: "Hello! Welcome to the English school. Do you want morning or evening classes?",
+          A2: "Hi! Welcome to our language course. Would you like online or classroom lessons?",
+          B1: "Hello and welcome! Are you looking to improve your speaking, grammar, or prepare for an exam?",
+          B2: "Good afternoon! I'd be glad to help you enroll. Could you tell me your learning goals and which days work best for your schedule?"
+        }
+      },
+      {
+        id: 'cooking',
+        label: '🍽️ Yemek & Mutfak',
+        shortLabel: 'Yemek & Mutfak',
+        noticeTr: 'Senaryo: Emma yemek yapmayı seven bir şef/arkadaş. Sevdiğiniz yemekler, malzemeler ve tarifler üzerine konuşun!',
+        prompt: 'ROLE-PLAY SCENARIO: You are a cheerful home chef chatting with the user about cooking and food. Ask what their favorite dish is, what ingredients they use, whether they cook often, share a quick simple tip, and ask about traditional Turkish or world dishes.',
+        greetings: {
+          A1: "Hi! I love cooking. What is your favorite food?",
+          A2: "Hello! Do you like cooking at home? What dish do you make best?",
+          B1: "Hi there! I'm planning to cook something new tonight. What's a dish you really enjoy making?",
+          B2: "Hello! I'm always looking for new recipe inspiration. Do you enjoy experimenting in the kitchen, or do you stick to traditional favorites?"
+        }
       }
     ];
   }
