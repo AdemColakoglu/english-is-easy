@@ -9707,8 +9707,24 @@ class CengelCrosswordApp {
       return;
     }
 
-    const hintData = this.chatbotEngine.getContextualHintAnswers();
-    const answers = hintData.answers || [];
+    const hasKey = typeof window.hasValidApiKey === 'function' && window.hasValidApiKey();
+    let hintData;
+    if (hasKey && typeof this.chatbotEngine.getAIChatHintAnswers === 'function') {
+      const msgs = this.chatbotEngine.messages || [];
+      const lastBotMsg = [...msgs].reverse().find(m => m.sender === 'bot' && !m.isError && !(m.text && m.text.startsWith('⚠️')));
+      const botText = (lastBotMsg && lastBotMsg.text) ? lastBotMsg.text.trim() : '';
+      const scenarioId = this.chatbotEngine.getChatScenario ? this.chatbotEngine.getChatScenario() : 'free';
+      const cacheKey = `${this.chatbotEngine.level || 'A1'}|${scenarioId}|${botText}`;
+      const isCached = this.chatbotEngine._aiChatHintCache && this.chatbotEngine._aiChatHintCache.key === cacheKey;
+      if (!isCached) {
+        this.showFloatingToast(`💡 ${this.chatbotEngine.level || 'A1'} seviyesinde ipucu hazırlanıyor...`, 'info', 2500);
+      }
+      hintData = await this.chatbotEngine.getAIChatHintAnswers();
+    } else {
+      hintData = this.chatbotEngine.getContextualHintAnswers();
+    }
+
+    const answers = (hintData && hintData.answers) || [];
     if (answers.length === 0) return;
 
     if (this._lastHintQuestionTopic !== hintData.questionTopic) {
@@ -9729,10 +9745,11 @@ class CengelCrosswordApp {
         inp.focus();
       }
       this.sfx.playType();
+      const lvlTag = this.chatbotEngine.level || 'A1';
       if (hintData.isAnswerToQuestion) {
-        this.showFloatingToast(`💡 Emma'nın sorusuna uygun örnek yanıt eklendi! (${this._hintAnswerIndex + 1}/${answers.length})`, 'info');
+        this.showFloatingToast(`💡 ${lvlTag} seviyesinde örnek yanıt eklendi! (${this._hintAnswerIndex + 1}/${answers.length})`, 'info');
       } else {
-        this.showFloatingToast(`💡 Örnek sohbet cümlesi eklendi! (${this._hintAnswerIndex + 1}/${answers.length})`, 'info');
+        this.showFloatingToast(`💡 ${lvlTag} seviyesinde örnek cümle eklendi! (${this._hintAnswerIndex + 1}/${answers.length})`, 'info');
       }
     }
 
