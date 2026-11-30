@@ -1694,7 +1694,7 @@ class CengelCrosswordApp {
         title: 'AI Sohbet (Emma)',
         badge: 'Yapay Zeka Konuşma Partneri • Canlı Pratik',
         desc: 'Seçtiğiniz İngilizce seviyesinde (A1, A2, B1, B2) kişisel AI eğitmeniniz Emma ile gerçek zamanlı yazışarak pratik yapın!',
-        difficulty: 'A2 İngilizce'
+        difficulty: 'A1 İngilizce'
       }
     };
 
@@ -1942,7 +1942,12 @@ class CengelCrosswordApp {
         const chk = lbl.querySelector('input');
         chk.addEventListener('change', () => {
           if (chk.checked) {
-            if (!this.gpcSelectedPoolIds.includes(p.id)) this.gpcSelectedPoolIds.push(p.id);
+            if (p.id !== 'pool_all' && this.gpcSelectedPoolIds.length === 1 && this.gpcSelectedPoolIds[0] === 'pool_all') {
+              // "Tümünü Bırak" sonrası ilk seçilen havuz seçilsin, "Tüm Kelimeler" seçimi kalksın
+              this.gpcSelectedPoolIds = [p.id];
+            } else if (!this.gpcSelectedPoolIds.includes(p.id)) {
+              this.gpcSelectedPoolIds.push(p.id);
+            }
           } else {
             this.gpcSelectedPoolIds = this.gpcSelectedPoolIds.filter(id => id !== p.id);
           }
@@ -2446,23 +2451,26 @@ class CengelCrosswordApp {
     } else if (targetKey === 'translate') {
       const modeSel = document.getElementById('gpcGameModeSelect');
       const optSel = document.getElementById('gpcGameOptionSelect');
-      const tenseSel = document.getElementById('gpcTranslateTenseSelect');
       const lvl = (modeSel && ['A1', 'A2', 'B1', 'B2'].includes(modeSel.value)) ? modeSel.value : 'A1';
       const dir = (optSel && ['TR_TO_EN', 'EN_TO_TR'].includes(optSel.value)) ? optSel.value : 'TR_TO_EN';
-      const tense = (tenseSel && ['MIXED', 'PAST', 'PRESENT_CONT', 'PRESENT_SIMPLE', 'FUTURE'].includes(tenseSel.value)) ? tenseSel.value : 'MIXED';
+      const homeGrid = document.getElementById('gpcTranslateTenseGrid');
+      const checkedTenses = homeGrid
+        ? Array.from(homeGrid.querySelectorAll('input[type="checkbox"]:checked')).map(c => c.value)
+        : [];
+      const tenses = checkedTenses.length > 0 ? checkedTenses : ['PAST', 'PRESENT_CONT', 'PRESENT_SIMPLE', 'FUTURE'];
       if (this.chatbotEngine) {
         const prevDir = this.chatbotEngine.translateDirection;
-        const prevTense = this.chatbotEngine.translateTense;
+        const prevTensesKey = this.chatbotEngine.getTranslateTenses().join(',');
         this.chatbotEngine.setTranslateLevel(lvl);
         this.chatbotEngine.setTranslateDirection(dir);
-        this.chatbotEngine.setTranslateTense(tense);
-        if (prevDir !== dir || prevTense !== tense) {
+        this.chatbotEngine.setTranslateTenses(tenses);
+        if (prevDir !== dir || prevTensesKey !== this.chatbotEngine.getTranslateTenses().join(',')) {
           this.chatbotEngine.translateMessages = [];
         }
       }
     } else if (targetKey === 'chatbot') {
       const modeSel = document.getElementById('gpcGameModeSelect');
-      const lvl = (modeSel && ['A1', 'A2', 'B1', 'B2'].includes(modeSel.value)) ? modeSel.value : 'A2';
+      const lvl = (modeSel && ['A1', 'A2', 'B1', 'B2'].includes(modeSel.value)) ? modeSel.value : 'A1';
       if (this.chatbotEngine) {
         this.chatbotEngine.setLevel(lvl);
       }
@@ -2604,7 +2612,7 @@ class CengelCrosswordApp {
         const isTranslate = gameKey === 'translate';
         const currentLevel = isTranslate
           ? ((this.chatbotEngine && this.chatbotEngine.translateLevel) || 'A1')
-          : ((this.chatbotEngine && this.chatbotEngine.level) || 'A2');
+          : ((this.chatbotEngine && this.chatbotEngine.level) || 'A1');
         modeSelect.innerHTML = `
           <option value="A1"${currentLevel === 'A1' ? ' selected' : ''}>🌱 A1 İngilizce (Başlangıç)</option>
           <option value="A2"${currentLevel === 'A2' ? ' selected' : ''}>🟢 A2 İngilizce (Temel)</option>
@@ -2656,18 +2664,14 @@ class CengelCrosswordApp {
       }
     }
 
-    // Çeviri Pratiği için 3. seçim alanı: Zaman Kipi (Sadece Çeviri Pratiği kartında görünür)
+    // Çeviri Pratiği için 3. seçim alanı: Çoklu Zaman Kipi (Checkbox)
     const gpcTenseGroup = document.getElementById('gpcTranslateTenseGroup');
-    const gpcTenseSelect = document.getElementById('gpcTranslateTenseSelect');
     if (gpcTenseGroup) {
       gpcTenseGroup.classList.toggle('hidden', gameKey !== 'translate');
     }
-    if (gpcTenseSelect && gameKey === 'translate') {
-      const curTense = (this.chatbotEngine && this.chatbotEngine.translateTense) || 'MIXED';
-      gpcTenseSelect.value = curTense;
-      gpcTenseSelect.onchange = () => {
-        if (this.chatbotEngine) this.chatbotEngine.setTranslateTense(gpcTenseSelect.value);
-      };
+    if (gameKey === 'translate') {
+      this.bindTranslateTenseCheckboxesOnce();
+      this.syncTranslateTenseCheckboxesUI();
     }
 
     // Skor ve İstatistikler Satırı: Serbest pratik modlarında (Çeviri Pratiği & AI Sohbet) gereksiz olduğu için gizle
@@ -3129,23 +3133,69 @@ class CengelCrosswordApp {
    * Ekranın alt-orta kısmında şık, dikkat çekici bildirim (Toast) gösterir.
    * type: 'warning' | 'error' | 'success' | 'info'
    */
+  hideFloatingToast() {
+    if (this._floatingToastTimer) {
+      clearTimeout(this._floatingToastTimer);
+      this._floatingToastTimer = null;
+    }
+    if (this._stickyToastDismissHandler) {
+      document.removeEventListener('pointerdown', this._stickyToastDismissHandler, true);
+      this._stickyToastDismissHandler = null;
+    }
+    if (this._stickyToastArmTimer) {
+      clearTimeout(this._stickyToastArmTimer);
+      this._stickyToastArmTimer = null;
+    }
+    if (this.appFloatingToast) {
+      this.appFloatingToast.classList.remove('is-visible', 'is-sticky-toast');
+      setTimeout(() => {
+        if (this.appFloatingToast && !this.appFloatingToast.classList.contains('is-visible')) {
+          this.appFloatingToast.classList.add('hidden');
+        }
+      }, 220);
+    }
+  }
+
   showFloatingToast(message, type = 'warning', duration = 2800) {
     if (!this.appFloatingToast) {
       this.appFloatingToast = document.getElementById('appFloatingToast');
     }
     if (!this.appFloatingToast) return;
 
-    this.appFloatingToast.className = `floating-app-toast toast-${type} is-visible`;
-    this.appFloatingToast.textContent = message;
+    if (this._floatingToastTimer) {
+      clearTimeout(this._floatingToastTimer);
+      this._floatingToastTimer = null;
+    }
+    if (this._stickyToastDismissHandler) {
+      document.removeEventListener('pointerdown', this._stickyToastDismissHandler, true);
+      this._stickyToastDismissHandler = null;
+    }
+    if (this._stickyToastArmTimer) {
+      clearTimeout(this._stickyToastArmTimer);
+      this._stickyToastArmTimer = null;
+    }
 
-    if (this._floatingToastTimer) clearTimeout(this._floatingToastTimer);
-    this._floatingToastTimer = setTimeout(() => {
-      if (this.appFloatingToast) {
-        this.appFloatingToast.classList.remove('is-visible');
-        setTimeout(() => this.appFloatingToast.classList.add('hidden'), 220);
-      }
-    }, duration);
+    const isSticky = duration === 0 || duration === Infinity;
+    this.appFloatingToast.className = `floating-app-toast toast-${type} is-visible${isSticky ? ' is-sticky-toast' : ''}`;
+    if (isSticky) {
+      this.appFloatingToast.innerHTML = `<div class="sticky-toast-body">${this.escapeHTML(message)}</div><div class="sticky-toast-dismiss-hint">Kapatmak için dokunun</div>`;
+    } else {
+      this.appFloatingToast.textContent = message;
+    }
     this.appFloatingToast.classList.remove('hidden');
+
+    if (isSticky) {
+      this._stickyToastArmTimer = setTimeout(() => {
+        this._stickyToastDismissHandler = () => {
+          this.hideFloatingToast();
+        };
+        document.addEventListener('pointerdown', this._stickyToastDismissHandler, true);
+      }, 80);
+    } else {
+      this._floatingToastTimer = setTimeout(() => {
+        this.hideFloatingToast();
+      }, duration);
+    }
   }
 
   showGrandVictoryModal({ icon, badge, title, subtitle, stat1Label, stat1Val, stat2Label, stat2Val, gameKey, score }) {
@@ -8773,6 +8823,109 @@ class CengelCrosswordApp {
   /* =========================================================================
      6. AI SOHBET & PRATİK ARKADAŞI (EMMA CHATBOT) SİSTEMİ
      ========================================================================= */
+  bindTranslateTenseCheckboxesOnce() {
+    if (this._translateTenseCheckboxesBound) return;
+    this._translateTenseCheckboxesBound = true;
+
+    const allTenses = ['PAST', 'PRESENT_CONT', 'PRESENT_SIMPLE', 'FUTURE'];
+    const grids = ['gpcTranslateTenseGrid', 'chatTranslateTenseGrid', 'drawerTranslateTenseGrid'];
+
+    const applyTensesList = (nextList, isFromInGame) => {
+      const clean = allTenses.filter(t => nextList.includes(t));
+      if (clean.length === 0) {
+        this.showFloatingToast('⚠️ En az bir zaman kipi seçili olmalıdır.', 'warning', 2200);
+        this.syncTranslateTenseCheckboxesUI();
+        return;
+      }
+      if (this.chatbotEngine) {
+        this.chatbotEngine.setTranslateTenses(clean);
+        if (isFromInGame && this.chatbotEngine.mode === 'TRANSLATE') {
+          this.chatbotEngine.translateMessages = [];
+        }
+      }
+      this.syncTranslateTenseCheckboxesUI();
+      this.sfx.playType();
+      if (isFromInGame && this.chatbotEngine && this.chatbotEngine.mode === 'TRANSLATE') {
+        this.initChatbotView('TRANSLATE');
+        const lbl = this.chatbotEngine.getTranslateTenseShortLabel(clean);
+        this.showFloatingToast(`⏱️ Zaman kipleri: ${lbl}`, 'success', 2200);
+      }
+    };
+
+    grids.forEach(gridId => {
+      const grid = document.getElementById(gridId);
+      if (!grid) return;
+      const isFromInGame = gridId !== 'gpcTranslateTenseGrid';
+      grid.querySelectorAll('input[type="checkbox"]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const checked = Array.from(grid.querySelectorAll('input[type="checkbox"]:checked')).map(c => c.value);
+          applyTensesList(checked, isFromInGame);
+        });
+      });
+    });
+
+    ['btnGpcSelectAllTenses', 'btnChatSelectAllTenses', 'btnDrawerSelectAllTenses'].forEach(btnId => {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      const isFromInGame = btnId !== 'btnGpcSelectAllTenses';
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        applyTensesList([...allTenses], isFromInGame);
+      });
+    });
+
+    // Oyun içi üst çubuktaki açılır zaman kipi menüsü
+    const triggerBtn = document.getElementById('btnChatTenseDropdown');
+    const popover = document.getElementById('chatTensePopover');
+    if (triggerBtn && popover) {
+      triggerBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = popover.classList.contains('hidden');
+        popover.classList.toggle('hidden', !willOpen);
+        triggerBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+      popover.addEventListener('click', (e) => e.stopPropagation());
+      document.addEventListener('click', (e) => {
+        if (!popover.contains(e.target) && !triggerBtn.contains(e.target)) {
+          popover.classList.add('hidden');
+          triggerBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+  }
+
+  syncTranslateTenseCheckboxesUI() {
+    const selected = this.chatbotEngine
+      ? this.chatbotEngine.getTranslateTenses()
+      : ['PAST', 'PRESENT_CONT', 'PRESENT_SIMPLE', 'FUTURE'];
+    const selectedSet = new Set(selected);
+    const isAll = selected.length === 4;
+
+    ['gpcTranslateTenseGrid', 'chatTranslateTenseGrid', 'drawerTranslateTenseGrid'].forEach(gridId => {
+      const grid = document.getElementById(gridId);
+      if (!grid) return;
+      grid.querySelectorAll('.tense-check-pill').forEach(pill => {
+        const chk = pill.querySelector('input[type="checkbox"]');
+        if (!chk) return;
+        const on = selectedSet.has(chk.value);
+        chk.checked = on;
+        pill.classList.toggle('is-checked', on);
+      });
+    });
+
+    ['btnGpcSelectAllTenses', 'btnChatSelectAllTenses', 'btnDrawerSelectAllTenses'].forEach(btnId => {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.classList.toggle('is-all-active', isAll);
+      btn.textContent = isAll ? 'Tümü ✓' : 'Tümü Seç';
+    });
+
+    const triggerLabel = document.getElementById('chatTenseTriggerLabel');
+    if (triggerLabel && this.chatbotEngine) {
+      triggerLabel.textContent = this.chatbotEngine.getTranslateTenseShortLabel(selected);
+    }
+  }
+
   initChatbotView(mode = 'CHAT') {
     this.bindChatbotEventsOnce();
     const isTranslate = mode === 'TRANSLATE';
@@ -8781,22 +8934,20 @@ class CengelCrosswordApp {
       this.chatbotEngine.isTyping = false;
     }
 
-    const lvl = this.chatbotEngine ? this.chatbotEngine.getActiveLevel() : (isTranslate ? 'A1' : 'A2');
+    const lvl = this.chatbotEngine ? this.chatbotEngine.getActiveLevel() : 'A1';
     const dir = (this.chatbotEngine && this.chatbotEngine.translateDirection) || 'TR_TO_EN';
-    const tense = (this.chatbotEngine && this.chatbotEngine.translateTense) || 'MIXED';
-    const tenseLabel = this.chatbotEngine ? this.chatbotEngine.getTranslateTenseShortLabel(tense) : 'Karışık';
+    const tenses = this.chatbotEngine ? this.chatbotEngine.getTranslateTenses() : ['PAST', 'PRESENT_CONT', 'PRESENT_SIMPLE', 'FUTURE'];
+    const tenseLabel = this.chatbotEngine ? this.chatbotEngine.getTranslateTenseShortLabel(tenses) : 'Karışık';
     const isEnToTr = isTranslate && dir === 'EN_TO_TR';
     const levelDisplay = document.getElementById('chatLevelDisplay');
     const levelSelect = document.getElementById('chatLevelSelect');
     const dirWrap = document.getElementById('chatTranslateDirWrap');
     const dirSelect = document.getElementById('chatTranslateDirSelect');
     const tenseWrap = document.getElementById('chatTranslateTenseWrap');
-    const tenseSelect = document.getElementById('chatTranslateTenseSelect');
     const drawerLevelSelect = document.getElementById('drawerChatLevelSelect');
     const drawerDirGroup = document.getElementById('drawerTranslateDirGroup');
     const drawerDirSelect = document.getElementById('drawerTranslateDirSelect');
     const drawerTenseGroup = document.getElementById('drawerTranslateTenseGroup');
-    const drawerTenseSelect = document.getElementById('drawerTranslateTenseSelect');
     const roleTag = document.querySelector('#chatbotView .chat-profile-role-tag');
     const infoBannerText = document.getElementById('chatNoticeText') || document.querySelector('#chatbotView .chat-notice-card .cnc-text');
     const dayDividerSpan = document.querySelector('#chatbotView .chat-day-divider span');
@@ -8808,12 +8959,14 @@ class CengelCrosswordApp {
     if (dirWrap) dirWrap.classList.toggle('hidden', !isTranslate);
     if (dirSelect) dirSelect.value = dir;
     if (tenseWrap) tenseWrap.classList.toggle('hidden', !isTranslate);
-    if (tenseSelect) tenseSelect.value = tense;
     if (drawerLevelSelect) drawerLevelSelect.value = lvl;
     if (drawerDirGroup) drawerDirGroup.classList.toggle('hidden', !isTranslate);
     if (drawerDirSelect) drawerDirSelect.value = dir;
     if (drawerTenseGroup) drawerTenseGroup.classList.toggle('hidden', !isTranslate);
-    if (drawerTenseSelect) drawerTenseSelect.value = tense;
+    if (isTranslate) {
+      this.bindTranslateTenseCheckboxesOnce();
+      this.syncTranslateTenseCheckboxesUI();
+    }
     if (roleTag) roleTag.textContent = isTranslate ? 'Çeviri Pratiği' : 'AI Eğitmen';
     if (levelDisplay) {
       levelDisplay.textContent = isTranslate
@@ -8914,25 +9067,7 @@ class CengelCrosswordApp {
       });
     }
 
-    const applyTenseChange = (newTense) => {
-      if (this.chatbotEngine) {
-        this.chatbotEngine.setTranslateTense(newTense);
-        this.chatbotEngine.translateMessages = [];
-      }
-      this.initChatbotView('TRANSLATE');
-      this.sfx.playType();
-      const lbl = this.chatbotEngine ? this.chatbotEngine.getTranslateTenseShortLabel(newTense) : newTense;
-      this.showFloatingToast(`⏱️ Zaman kipi: ${lbl} Zaman`, 'success');
-    };
-
-    const tenseSelect = document.getElementById('chatTranslateTenseSelect');
-    if (tenseSelect) {
-      tenseSelect.addEventListener('change', () => applyTenseChange(tenseSelect.value));
-    }
-    const drawerTenseSelect = document.getElementById('drawerTranslateTenseSelect');
-    if (drawerTenseSelect) {
-      drawerTenseSelect.addEventListener('change', () => applyTenseChange(drawerTenseSelect.value));
-    }
+    this.bindTranslateTenseCheckboxesOnce();
 
     const applyDirectionChange = (newDir) => {
       if (this.chatbotEngine) {
@@ -9431,9 +9566,9 @@ class CengelCrosswordApp {
       this.showFloatingToast('💡 Emma ipucu hazırlıyor...', 'info');
       const hint = await this.chatbotEngine.getTranslateHint();
       if (hint) {
-        this.showFloatingToast(`💡 İpucu: ${hint}`, 'info', 4500);
+        this.showFloatingToast(`💡 İpucu: ${hint}`, 'info', 0);
       } else {
-        this.showFloatingToast('💡 Cümleyi önce Özne + Fiil + Nesne sırasıyla kurmayı dene!', 'info', 3500);
+        this.showFloatingToast('💡 Cümleyi önce Özne + Fiil + Nesne sırasıyla kurmayı dene!', 'info', 0);
       }
       return;
     }
