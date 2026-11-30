@@ -2396,6 +2396,63 @@ Rules:
    *    kullanıcının seçili İngilizce seviyesine (A2, B1, B2) uygun doğal yanıt cümleleri üretir.
    * 2. Eğer bir soru sorulmamışsa, genel seviye başlatıcı cümleleri döner.
    */
+  async getAIChatHintAnswers() {
+    const msgs = this.messages || [];
+    const lastBotMsg = [...msgs].reverse().find(m => m.sender === 'bot' && !m.isError && !(m.text && m.text.startsWith('⚠️')));
+    const botText = (lastBotMsg && lastBotMsg.text) ? lastBotMsg.text.trim() : '';
+    const lvl = this.level || 'A1';
+    const scenario = this.getChatScenarioMeta();
+    const cacheKey = `${lvl}|${scenario.id}|${botText}`;
+
+    if (this._aiChatHintCache && this._aiChatHintCache.key === cacheKey && Array.isArray(this._aiChatHintCache.answers) && this._aiChatHintCache.answers.length > 0) {
+      return {
+        isAnswerToQuestion: true,
+        questionTopic: cacheKey,
+        answers: this._aiChatHintCache.answers,
+        fromCache: true
+      };
+    }
+
+    const levelRules = {
+      A1: 'STRICT A1 (Absolute Beginner): 3 to 7 very simple, basic everyday words per answer. Simple Present or basic "I have / I want / I like / It is" structures ONLY. NO complex words, NO idioms, NO subordinate clauses.',
+      A2: 'STRICT A2 (Elementary): 6 to 11 simple, clear everyday words per answer. Basic grammar (present, past, future with will/going to).',
+      B1: 'STRICT B1 (Intermediate): 10 to 16 natural conversational words per answer with clear connectors (because, so, although).',
+      B2: 'STRICT B2 (Upper-Intermediate): 13 to 22 articulate, natural fluent words per answer with richer vocabulary.'
+    };
+
+    const systemPrompt = `You are an English tutor helping a student reply to Emma in a conversation.
+Return ONLY valid JSON:
+{"answers": ["reply 1", "reply 2", "reply 3"]}
+Rules:
+1. Give 3 different, natural, directly relevant English replies that the student can send in response to Emma's last message.
+2. ${levelRules[lvl] || levelRules.A1}
+3. Stay strictly inside the active scenario: ${scenario.id === 'free' ? 'Free everyday conversation' : scenario.shortLabel}.
+4. Replies MUST directly answer Emma's exact question or situation (never generic off-topic lines).
+5. Return ONLY the 3 student reply strings in English inside "answers".`;
+
+    const userPrompt = `CEFR Level: ${lvl}
+Scenario: ${scenario.shortLabel}
+Emma's last message: "${botText || 'Hello! How are you?'}"`;
+
+    try {
+      const res = await this.callGeminiRawJson(systemPrompt, userPrompt, 220);
+      const list = (res && Array.isArray(res.answers))
+        ? res.answers.map(s => String(s || '').trim()).filter(Boolean).slice(0, 3)
+        : [];
+      if (list.length > 0) {
+        this._aiChatHintCache = { key: cacheKey, answers: list };
+        return {
+          isAnswerToQuestion: true,
+          questionTopic: cacheKey,
+          answers: list,
+          fromCache: false
+        };
+      }
+    } catch (_) {}
+
+    return this.getContextualHintAnswers();
+  }
+
   getContextualHintAnswers() {
     const msgs = this.messages || [];
     const lastBotMsg = [...msgs].reverse().find(m => m.sender === 'bot' && !m.isError && !(m.text && m.text.startsWith('⚠️')));
@@ -2819,21 +2876,42 @@ Rules:
 
     // 15. Evet / Hayır Soruları (Do you... / Have you... / Can you... / Are you... / Did you... / Would you...)
     if (/^(do you|did you|have you|can you|are you|will you|would you)\b/i.test(targetText) || /\b(do you|did you|have you|can you|are you)\b/i.test(targetText)) {
-      if (this.level === 'A2') {
+      if (this.level === 'A1') {
         return {
           isAnswerToQuestion: true,
-          questionTopic: 'yes_no',
+          questionTopic: 'yes_no_a1',
           answers: [
-            "Yes, I do! I enjoy it very much.",
-            "No, not really, but I would like to try it in the future!",
-            "Yes, absolutely! It is one of my favorite things.",
-            "I haven't done that yet, but it sounds very interesting."
+            "Yes, I do.",
+            "No, I don't.",
+            "Yes, I have it.",
+            "No, thank you."
+          ]
+        };
+      } else if (this.level === 'A2') {
+        return {
+          isAnswerToQuestion: true,
+          questionTopic: 'yes_no_a2',
+          answers: [
+            "Yes, I do! I like it very much.",
+            "No, not really, maybe next time.",
+            "Yes, of course! I can help you.",
+            "No, I don't think so."
+          ]
+        };
+      } else if (this.level === 'B1') {
+        return {
+          isAnswerToQuestion: true,
+          questionTopic: 'yes_no_b1',
+          answers: [
+            "Yes, I do! It has been really helpful for me.",
+            "Not at the moment, but I would like to try it soon.",
+            "Sure, that sounds like a great idea."
           ]
         };
       } else {
         return {
           isAnswerToQuestion: true,
-          questionTopic: 'yes_no',
+          questionTopic: 'yes_no_b2',
           answers: [
             "Yes, definitely! It has been an enriching experience for me.",
             "Not currently, although it's something I'm certainly open to exploring.",
@@ -2844,10 +2922,21 @@ Rules:
     }
 
     // 16. Genel Soru Yanıtı (Herhangi bir diğer ? içeren soru için seviyeye uygun yanıtlar)
-    if (this.level === 'A2') {
+    if (this.level === 'A1') {
       return {
         isAnswerToQuestion: true,
-        questionTopic: 'general',
+        questionTopic: 'general_a1',
+        answers: [
+          "Yes, please!",
+          "That is very nice.",
+          "I like it.",
+          "Thank you very much."
+        ]
+      };
+    } else if (this.level === 'A2') {
+      return {
+        isAnswerToQuestion: true,
+        questionTopic: 'general_a2',
         answers: [
           "Yes, I think that is a very good idea!",
           "That sounds really interesting and fun!",
@@ -2858,7 +2947,7 @@ Rules:
     } else if (this.level === 'B1') {
       return {
         isAnswerToQuestion: true,
-        questionTopic: 'general',
+        questionTopic: 'general_b1',
         answers: [
           "That's a very thoughtful question. From my perspective, it brings great value.",
           "I believe that striking a sensible balance is the most crucial aspect to consider here.",
@@ -2868,7 +2957,7 @@ Rules:
     } else {
       return {
         isAnswerToQuestion: true,
-        questionTopic: 'general',
+        questionTopic: 'general_b2',
         answers: [
           "I appreciate that insightful inquiry. In my view, the advantages significantly outweigh any potential drawbacks.",
           "It largely hinges on individual priorities, though maintaining consistency is arguably paramount."
