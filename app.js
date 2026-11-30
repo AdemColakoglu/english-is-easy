@@ -1397,7 +1397,7 @@ class CengelCrosswordApp {
     // Mobilde modal açıkken arka plandaki oyun sayfasının kaymasını kesin olarak engelle
     document.addEventListener('touchmove', (e) => {
       if (!document.body.classList.contains('modal-open')) return;
-      const scrollable = e.target.closest('.pool-modal-scroll-area, .welcome-features, textarea, .topic-checkbox-list');
+      const scrollable = e.target.closest('.pool-modal-scroll-area, .welcome-features, textarea, .topic-checkbox-list, .scenario-options-list, .pool-table-wrapper');
       if (!scrollable) {
         e.preventDefault();
       }
@@ -2242,26 +2242,14 @@ class CengelCrosswordApp {
       } else if (gameKey === 'chatbot') {
         optGroup.style.display = 'flex';
         optLabel.innerHTML = '<span class="gpc-cfg-icon">🎭</span> Pratik Alanı:';
-        const curScenario = (this.chatbotEngine && this.chatbotEngine.getChatScenario()) || 'free';
-        const scenarios = this.chatbotEngine && typeof this.chatbotEngine.getChatScenariosList === 'function'
-          ? this.chatbotEngine.getChatScenariosList()
-          : [{ id: 'free', label: '💬 Serbest Konuşma' }];
-        optSel.innerHTML = scenarios
-          .map(s => `<option value="${s.id}"${s.id === curScenario ? ' selected' : ''}>${s.label}</option>`)
-          .join('');
-        optSel.value = curScenario;
-        optSel.disabled = false;
-        optSel.style.opacity = '1';
-        optSel.style.cursor = 'pointer';
-        optSel.onchange = () => {
-          if (this.chatbotEngine) {
-            const prev = this.chatbotEngine.getChatScenario();
-            this.chatbotEngine.setChatScenario(optSel.value);
-            if (prev !== optSel.value) {
-              this.chatbotEngine.messages = [];
-            }
-          }
-        };
+        optSel.classList.add('hidden');
+        this.bindChatScenarioDropdownsOnce();
+        this.syncChatScenarioDropdownsUI();
+      }
+      const scenarioWrap = document.getElementById('gpcScenarioDropdownWrap');
+      if (scenarioWrap) scenarioWrap.classList.toggle('hidden', gameKey !== 'chatbot');
+      if (gameKey !== 'chatbot' && gameKey !== 'quiz' && gameKey !== 'scramble') {
+        optSel.classList.remove('hidden');
       }
     }
   }
@@ -2489,16 +2477,9 @@ class CengelCrosswordApp {
       }
     } else if (targetKey === 'chatbot') {
       const modeSel = document.getElementById('gpcGameModeSelect');
-      const optSel = document.getElementById('gpcGameOptionSelect');
       const lvl = (modeSel && ['A1', 'A2', 'B1', 'B2'].includes(modeSel.value)) ? modeSel.value : 'A1';
-      const scenarioId = (optSel && optSel.value) ? optSel.value : 'free';
       if (this.chatbotEngine) {
-        const prevScenario = this.chatbotEngine.getChatScenario();
         this.chatbotEngine.setLevel(lvl);
-        this.chatbotEngine.setChatScenario(scenarioId);
-        if (prevScenario !== scenarioId) {
-          this.chatbotEngine.messages = [];
-        }
       }
     }
 
@@ -8979,6 +8960,96 @@ class CengelCrosswordApp {
     if (drawerTriggerLabel) drawerTriggerLabel.textContent = fullLabel;
   }
 
+  bindChatScenarioDropdownsOnce() {
+    if (this._chatScenarioDropdownsBound) return;
+    this._chatScenarioDropdownsBound = true;
+
+    const pairs = [
+      { btnId: 'btnGpcScenarioDropdown', popId: 'gpcScenarioPopover', listId: 'gpcScenarioList', inGame: false },
+      { btnId: 'btnDrawerScenarioDropdown', popId: 'drawerScenarioPopover', listId: 'drawerScenarioList', inGame: true }
+    ];
+
+    pairs.forEach(({ btnId, popId }) => {
+      const btn = document.getElementById(btnId);
+      const pop = document.getElementById(popId);
+      if (!btn || !pop) return;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = pop.classList.contains('hidden');
+        pairs.forEach(p => {
+          const otherPop = document.getElementById(p.popId);
+          const otherBtn = document.getElementById(p.btnId);
+          if (otherPop && otherPop !== pop) otherPop.classList.add('hidden');
+          if (otherBtn && otherBtn !== btn) otherBtn.setAttribute('aria-expanded', 'false');
+        });
+        pop.classList.toggle('hidden', !willOpen);
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+      pop.addEventListener('click', (e) => e.stopPropagation());
+    });
+
+    document.addEventListener('click', (e) => {
+      pairs.forEach(({ btnId, popId }) => {
+        const btn = document.getElementById(btnId);
+        const pop = document.getElementById(popId);
+        if (pop && btn && !pop.contains(e.target) && !btn.contains(e.target)) {
+          pop.classList.add('hidden');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
+  }
+
+  syncChatScenarioDropdownsUI() {
+    const scenarios = this.chatbotEngine && typeof this.chatbotEngine.getChatScenariosList === 'function'
+      ? this.chatbotEngine.getChatScenariosList()
+      : [{ id: 'free', label: '💬 Serbest Konuşma', shortLabel: 'Serbest Konuşma' }];
+    const activeId = (this.chatbotEngine && this.chatbotEngine.getChatScenario()) || 'free';
+    const activeMeta = scenarios.find(s => s.id === activeId) || scenarios[0];
+
+    const gpcLbl = document.getElementById('gpcScenarioTriggerLabel');
+    if (gpcLbl) gpcLbl.textContent = activeMeta.label;
+    const drwLbl = document.getElementById('drawerScenarioTriggerLabel');
+    if (drwLbl) drwLbl.textContent = activeMeta.label;
+
+    const lists = [
+      { listId: 'gpcScenarioList', popId: 'gpcScenarioPopover', btnId: 'btnGpcScenarioDropdown', inGame: false },
+      { listId: 'drawerScenarioList', popId: 'drawerScenarioPopover', btnId: 'btnDrawerScenarioDropdown', inGame: true }
+    ];
+
+    lists.forEach(({ listId, popId, btnId, inGame }) => {
+      const listEl = document.getElementById(listId);
+      if (!listEl) return;
+      listEl.innerHTML = '';
+      scenarios.forEach(s => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = `scenario-option-btn${s.id === activeId ? ' is-selected' : ''}`;
+        item.innerHTML = `<span class="scenario-opt-label">${this.escapeHTML(s.label)}</span>${s.id === activeId ? '<span class="scenario-opt-check">✓</span>' : ''}`;
+        item.addEventListener('click', () => {
+          const prev = this.chatbotEngine ? this.chatbotEngine.getChatScenario() : 'free';
+          if (this.chatbotEngine) {
+            this.chatbotEngine.setChatScenario(s.id);
+            if (prev !== s.id) {
+              this.chatbotEngine.messages = [];
+            }
+          }
+          const pop = document.getElementById(popId);
+          const btn = document.getElementById(btnId);
+          if (pop) pop.classList.add('hidden');
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+          this.syncChatScenarioDropdownsUI();
+          this.sfx.playType();
+          if (inGame && this.chatbotEngine && this.chatbotEngine.mode === 'CHAT') {
+            this.initChatbotView('CHAT');
+            this.showFloatingToast(`🎭 Pratik alanı: ${s.shortLabel}`, 'success', 2200);
+          }
+        });
+        listEl.appendChild(item);
+      });
+    });
+  }
+
   initChatbotView(mode = 'CHAT') {
     this.bindChatbotEventsOnce();
     const isTranslate = mode === 'TRANSLATE';
@@ -9002,7 +9073,6 @@ class CengelCrosswordApp {
     const drawerDirSelect = document.getElementById('drawerTranslateDirSelect');
     const drawerTenseGroup = document.getElementById('drawerTranslateTenseGroup');
     const drawerScenarioGroup = document.getElementById('drawerChatScenarioGroup');
-    const drawerScenarioSelect = document.getElementById('drawerChatScenarioSelect');
     const scenarioMeta = this.chatbotEngine && typeof this.chatbotEngine.getChatScenarioMeta === 'function'
       ? this.chatbotEngine.getChatScenarioMeta()
       : { id: 'free', shortLabel: 'Serbest Konuşma', noticeTr: 'Emma ile dilediğiniz gibi İngilizce sohbet edin. Seçtiğiniz seviyede (A1–B2) doğal diyaloglar kurarak pratik yapabilirsiniz.' };
@@ -9019,7 +9089,10 @@ class CengelCrosswordApp {
     if (tenseWrap) tenseWrap.classList.toggle('hidden', !isTranslate);
     if (drawerLevelSelect) drawerLevelSelect.value = lvl;
     if (drawerScenarioGroup) drawerScenarioGroup.classList.toggle('hidden', isTranslate);
-    if (drawerScenarioSelect) drawerScenarioSelect.value = scenarioMeta.id;
+    if (!isTranslate) {
+      this.bindChatScenarioDropdownsOnce();
+      this.syncChatScenarioDropdownsUI();
+    }
     if (drawerDirGroup) drawerDirGroup.classList.toggle('hidden', !isTranslate);
     if (drawerDirSelect) drawerDirSelect.value = dir;
     if (drawerTenseGroup) drawerTenseGroup.classList.toggle('hidden', !isTranslate);
@@ -9128,21 +9201,7 @@ class CengelCrosswordApp {
     }
 
     this.bindTranslateTenseCheckboxesOnce();
-
-    const drawerScenarioSelect = document.getElementById('drawerChatScenarioSelect');
-    if (drawerScenarioSelect) {
-      drawerScenarioSelect.addEventListener('change', () => {
-        const nextScenario = drawerScenarioSelect.value || 'free';
-        if (this.chatbotEngine) {
-          this.chatbotEngine.setChatScenario(nextScenario);
-          this.chatbotEngine.messages = [];
-        }
-        this.initChatbotView('CHAT');
-        this.sfx.playType();
-        const meta = this.chatbotEngine ? this.chatbotEngine.getChatScenarioMeta(nextScenario) : { shortLabel: nextScenario };
-        this.showFloatingToast(`🎭 Pratik alanı: ${meta.shortLabel}`, 'success', 2200);
-      });
-    }
+    this.bindChatScenarioDropdownsOnce();
 
     const applyDirectionChange = (newDir) => {
       if (this.chatbotEngine) {
