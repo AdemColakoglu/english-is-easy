@@ -1060,8 +1060,50 @@
             <button type="button" id="btnCloseChatSettings" class="btn-csd-close" title="Kapat" aria-label="Kapat">✕</button>
           </div>
 
-          <div class="csd-body">
-            <!-- Pratik & Çeviri Ayarları Kartı (Mobil ve Masaüstü) -->
+          <div class="csd-body" id="csdBodyScroll">
+            <!-- 1. Kayıtlı Anahtar Görünümü (Aktif & Doğrulanmış) - En üstte, iPhone klavyesinin altında kalmaz -->
+            <div id="csdSavedKeyView" class="csd-saved-key-box hidden">
+              <div class="csk-status-row">
+                <span class="csk-badge-active"><span class="csk-dot"></span> API Anahtarı Aktif & Doğrulandı</span>
+                <div class="csk-actions">
+                  <button type="button" id="btnEditApiKey" class="btn-csk-icon btn-csk-edit" title="Anahtarı Değiştir">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 20h9"/>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                    </svg>
+                    <span>Değiştir</span>
+                  </button>
+                  <button type="button" id="btnDeleteApiKey" class="btn-csk-icon btn-csk-delete" title="Anahtarı Kaldır">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="3 6 5 6 21 6"/>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="csk-key-display" id="cskMaskedKeyDisplay">••••••••••••••••••••</div>
+            </div>
+
+            <!-- Anahtar Giriş ve Test Alanı (En üstte + Tek Tıkla Yapıştır butonu) -->
+            <div id="csdInputKeyView" class="csd-input-key-box">
+              <div class="csd-label-row">
+                <label for="inputGeminiApiKey" class="csd-label">Google Gemini API Anahtarınız:</label>
+                <button type="button" id="btnPasteApiKey" class="btn-csd-paste" title="Panodan Yapıştır">📋 Yapıştır</button>
+              </div>
+              <div class="csd-input-wrap">
+                <input type="password" id="inputGeminiApiKey" class="csd-input" placeholder="API anahtarınızı buraya yapıştırın..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                <button type="button" id="btnToggleApiKeyVisibility" class="btn-toggle-eye" title="Göster / Gizle">👁️</button>
+              </div>
+              <button type="button" id="btnTestAndSaveApiKey" class="btn-csd-save">
+                <span class="btn-save-text">🔍 Test Et ve Kaydet</span>
+                <span class="btn-save-spinner hidden">⏳ Doğrulanıyor...</span>
+              </button>
+            </div>
+
+            <!-- Sonuç / Hata Bildirimi -->
+            <div id="csdApiKeyStatus" class="csd-status-notice hidden"></div>
+
+            <!-- 2. Pratik & Çeviri Ayarları Kartı (Mobil ve Masaüstü) -->
             <div class="csd-practice-card" id="csdPracticeSettingsCard">
               <div class="csd-practice-row">
                 <label for="drawerChatLevelSelect" class="csd-practice-label">🎯 Konuşma Dili:</label>
@@ -1129,7 +1171,7 @@
               </div>
             </div>
 
-            <!-- Rehber Kartı -->
+            <!-- 3. Rehber Kartı -->
             <div class="csd-guide-card">
               <div class="cgc-header">
                 <span class="cgc-icon">💡</span>
@@ -1139,52 +1181,13 @@
               <ol class="cgc-steps">
                 <li>Aşağıdaki bağlantıya tıklayarak Google AI Studio API sayfasını açın.</li>
                 <li>Google hesabınızla giriş yapıp <strong>"Create API key"</strong> butonuna basın.</li>
-                <li>Oluşturulan API anahtarını kopyalayıp aşağıdaki kutucuğa yapıştırın.</li>
+                <li>Oluşturulan API anahtarını kopyalayıp yukarıdaki kutucuğa yapıştırın.</li>
               </ol>
               <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="btn-open-google-ai-studio" id="btnOpenAiStudioLink">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                 <span>Google AI Studio'dan Anahtar Al ↗</span>
               </a>
             </div>
-
-            <!-- Kayıtlı Anahtar Görünümü (Aktif & Doğrulanmış) -->
-            <div id="csdSavedKeyView" class="csd-saved-key-box hidden">
-              <div class="csk-status-row">
-                <span class="csk-badge-active"><span class="csk-dot"></span> API Anahtarı Aktif & Doğrulandı</span>
-                <div class="csk-actions">
-                  <button type="button" id="btnEditApiKey" class="btn-csk-icon btn-csk-edit" title="Anahtarı Değiştir">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 20h9"/>
-                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-                    </svg>
-                    <span>Değiştir</span>
-                  </button>
-                  <button type="button" id="btnDeleteApiKey" class="btn-csk-icon btn-csk-delete" title="Anahtarı Kaldır">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="3 6 5 6 21 6"/>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-              <div class="csk-key-display" id="cskMaskedKeyDisplay">••••••••••••••••••••</div>
-            </div>
-
-            <!-- Anahtar Giriş ve Test Alanı -->
-            <div id="csdInputKeyView" class="csd-input-key-box">
-              <label for="inputGeminiApiKey" class="csd-label">Google Gemini API Anahtarınız:</label>
-              <div class="csd-input-wrap">
-                <input type="password" id="inputGeminiApiKey" class="csd-input" placeholder="API anahtarınızı buraya yapıştırın..." autocomplete="off" spellcheck="false">
-                <button type="button" id="btnToggleApiKeyVisibility" class="btn-toggle-eye" title="Göster / Gizle">👁️</button>
-              </div>
-              <button type="button" id="btnTestAndSaveApiKey" class="btn-csd-save">
-                <span class="btn-save-text">🔍 Test Et ve Kaydet</span>
-                <span class="btn-save-spinner hidden">⏳ Doğrulanıyor...</span>
-              </button>
-            </div>
-
-            <!-- Sonuç / Hata Bildirimi -->
-            <div id="csdApiKeyStatus" class="csd-status-notice hidden"></div>
 
             <div class="csd-privacy-note">
               🔒 <em>Gizlilik & Güvenlik:</em> API anahtarınız sunucularımıza iletilmez. Yalnızca cihazınızın yerel belleğinde (localStorage) saklanır.
