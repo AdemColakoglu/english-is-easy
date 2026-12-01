@@ -9626,3 +9626,48 @@ body {
     max-height: 36dvh;
   }
 }
+
+/* =========================================================================
+   7. iPHONE / iOS KLAVYE UYUMLU API ANAHTARI GİRİŞ ALANI & YAPIŞTIR BUTONU
+   ========================================================================= */
+.csd-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.csd-label-row .csd-label {
+  margin-bottom: 0 !important;
+}
+
+.btn-csd-paste {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  border-radius: 9px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease;
+}
+
+.btn-csd-paste:hover,
+.btn-csd-paste:active {
+  background: rgba(251, 191, 36, 0.3);
+  color: #ffffff;
+}
+
+#inputGeminiApiKey.csd-input {
+  font-size: 16px !important; /* iOS Safari otomatik zoom engelleme */
+}
+
+@media (max-width: 768px) {
+  .csd-body {
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 140px !important;
+  }
+}
