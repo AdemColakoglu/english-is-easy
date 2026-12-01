@@ -9352,6 +9352,41 @@ class CengelCrosswordApp {
       btnTestSave.addEventListener('click', () => this.handleTestAndSaveApiKey());
     }
 
+    const btnPasteKey = document.getElementById('btnPasteApiKey');
+    if (btnPasteKey) {
+      btnPasteKey.addEventListener('click', async () => {
+        const input = document.getElementById('inputGeminiApiKey');
+        if (!input) return;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+            const clipText = (await navigator.clipboard.readText() || '').trim();
+            if (clipText) {
+              input.value = clipText;
+              this.sfx.playType();
+              this.showFloatingToast('📋 API anahtarı panodan yapıştırıldı!', 'success', 2200);
+              return;
+            }
+          }
+        } catch (_) {}
+        // Pano izni verilmezse alanı odakla ve üste kaydır (uzun basıp Yapıştır rahatça çalışır)
+        const csdBody = document.getElementById('csdBodyScroll');
+        if (csdBody) csdBody.scrollTop = 0;
+        input.focus();
+        this.showFloatingToast('💡 Kutucuğa basılı tutup "Yapıştır" seçeneğini kullanabilirsiniz.', 'info', 2800);
+      });
+    }
+
+    const apiInputEl = document.getElementById('inputGeminiApiKey');
+    if (apiInputEl) {
+      apiInputEl.addEventListener('focus', () => {
+        const csdBody = document.getElementById('csdBodyScroll');
+        if (csdBody) {
+          csdBody.scrollTop = 0;
+          setTimeout(() => { csdBody.scrollTop = 0; }, 220);
+        }
+      });
+    }
+
     const btnEditKey = document.getElementById('btnEditApiKey');
     if (btnEditKey) {
       btnEditKey.addEventListener('click', () => {
@@ -9420,9 +9455,12 @@ class CengelCrosswordApp {
     this.updateChatApiKeyUI();
     const statusNotice = document.getElementById('csdApiKeyStatus');
     if (statusNotice) statusNotice.classList.add('hidden');
+    const csdBody = document.getElementById('csdBodyScroll');
+    if (csdBody) csdBody.scrollTop = 0;
     const input = document.getElementById('inputGeminiApiKey');
     const hasKey = typeof window.hasValidApiKey === 'function' ? window.hasValidApiKey() : false;
-    if (input && !hasKey) {
+    const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    if (input && !hasKey && !isTouchDevice) {
       setTimeout(() => { try { input.focus(); } catch (_) {} }, 200);
     }
   }
